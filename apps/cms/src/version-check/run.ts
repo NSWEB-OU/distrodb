@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { isNewerRelease, type Release } from './compare'
 import { fetchJson, fetchLatestVersion, type FetchJson } from './providers'
-import { inTransaction, lockRows } from './transaction'
+import { inTransaction, lockCheckRun, lockRows } from './transaction'
 import type { FoundVersion, VersionCheckStatus, VersionSource } from './types'
 
 // payload-types.ts is gitignored/regenerated on demand, so these shapes are
@@ -77,6 +77,7 @@ async function saveOutcome(
   outcome: Outcome,
 ): Promise<VersionCheckStatus | null> {
   const { payload } = req
+  await lockCheckRun(req, id)
   // An admin reviewing this check now either finishes first and is seen below,
   // or waits and is applied on top.
   await lockRows(req, 'version_checks', 'distro_id', id)

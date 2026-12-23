@@ -272,6 +272,19 @@ describe('version checks', () => {
     expect(await getCheck()).toMatchObject({ status: 'pending', foundVersion: '13.0' })
   })
 
+  it('survives overlapping runs that both create the first check', async () => {
+    await payload.delete({ collection: 'version-checks', where: { distro: { equals: distroId } } })
+    const source = upstream('13.1', '2026-02-01')
+
+    const summaries = await Promise.all([run(source), run(source), run(source)])
+    expect(summaries.map(({ pending }) => pending)).toEqual([1, 1, 1])
+    const { totalDocs } = await payload.count({
+      collection: 'version-checks',
+      where: { distro: { equals: distroId } },
+    })
+    expect(totalDocs).toBe(1)
+  })
+
   it('is invisible to anonymous API users', async () => {
     await expect(
       payload.find({ collection: 'version-checks', overrideAccess: false }),
