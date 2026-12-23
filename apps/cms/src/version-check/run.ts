@@ -1,5 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
-import { compareVersions } from './compare'
+import { isNewerRelease, type Release } from './compare'
 import { fetchJson, fetchLatestVersion, type FetchJson } from './providers'
 import { inTransaction, lockRows } from './transaction'
 import type { FoundVersion, VersionCheckStatus, VersionSource } from './types'
@@ -11,12 +11,14 @@ type DistroRow = {
   slug: string
   name: string
   latestVersion?: string | null
+  releaseDate?: string | null
   versionSource: VersionSource
 }
 type CheckRow = {
   id: number
   status: VersionCheckStatus
   foundVersion?: string | null
+  foundReleaseDate?: string | null
 }
 type CheckResult = {
   status: VersionCheckStatus
@@ -28,17 +30,20 @@ type CheckResult = {
 
 export type VersionCheckSummary = Record<VersionCheckStatus, number>
 
-function isStillRejected(current: string, found: FoundVersion, previous: CheckRow): boolean {
-  const rejected = previous.foundVersion ?? ''
+function isStillRejected(current: Release, found: FoundVersion, previous: CheckRow): boolean {
+  const rejected = {
+    version: previous.foundVersion ?? '',
+    releaseDate: previous.foundReleaseDate,
+  }
   return (
     previous.status === 'rejected' &&
-    compareVersions(found.version, rejected) <= 0 &&
-    compareVersions(current, rejected) < 0
+    !isNewerRelease(found, rejected) &&
+    isNewerRelease(rejected, current)
   )
 }
 
 function resolveResult(
-  current: string,
+  current: Release,
   found: FoundVersion,
   previous: CheckRow | undefined,
 ): CheckResult {
@@ -49,7 +54,7 @@ function resolveResult(
     return { status: 'rejected', error: null }
   }
   return {
-    status: compareVersions(found.version, current) > 0 ? 'pending' : 'up-to-date',
+    status: isNewerRelease(found, current) ? 'pending' : 'up-to-date',
     error: null,
     foundVersion: found.version,
     foundReleaseDate: found.releaseDate,
@@ -97,7 +102,11 @@ async function saveOutcome(
   const result =
     'error' in outcome
       ? resolveFailure(outcome.error, previous)
-      : resolveResult(currentVersion, outcome, previous)
+      : resolveResult(
+          { version: currentVersion, releaseDate: distro.releaseDate },
+          outcome,
+          previous,
+        )
   const data = {
     ...result,
     distro: id,

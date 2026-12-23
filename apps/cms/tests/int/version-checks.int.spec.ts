@@ -209,6 +209,33 @@ describe('version checks', () => {
     expect((await getCheck()).status).toBe('up-to-date')
   })
 
+  it('reviews a version from a project that restarted its numbering', async () => {
+    await payload.update({
+      collection: 'distros',
+      id: distroId,
+      data: { latestVersion: '42.3', releaseDate: '2017-07-26' },
+    })
+    await run(upstream('16.1', '2026-11-03'))
+    const check = await getCheck()
+    expect(check).toMatchObject({ status: 'pending', foundVersion: '16.1' })
+
+    await payload.update({
+      collection: 'version-checks',
+      id: check.id,
+      data: { status: 'rejected' },
+    })
+    await run(upstream('16.1', '2026-11-03'))
+    expect((await getCheck()).status).toBe('rejected')
+
+    await payload.update({
+      collection: 'version-checks',
+      id: check.id,
+      data: { status: 'accepted' },
+    })
+    await run(upstream('16.1', '2026-11-03'))
+    expect((await getCheck()).status).toBe('up-to-date')
+  })
+
   it('is invisible to anonymous API users', async () => {
     await expect(
       payload.find({ collection: 'version-checks', overrideAccess: false }),
