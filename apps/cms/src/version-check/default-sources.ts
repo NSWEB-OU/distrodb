@@ -6,6 +6,16 @@ const endoflife = (product: string, track: VersionSource['track'] = 'latest'): V
   track,
 })
 
+const github = (product: string, pattern?: string): VersionSource => ({
+  provider: 'github',
+  product,
+  pattern,
+})
+
+// Universal Blue images are rebuilt weekly and titled "...: Stable (F45.20261221)";
+// the site lists the Fedora release they are based on.
+const FEDORA_BASE = String.raw`\(F(\d+)\.`
+
 /**
  * Initial version sources by distro slug. Applied once: by the
  * add_version_checks migration to existing distros and by the seed to new
@@ -34,4 +44,12 @@ export const DEFAULT_VERSION_SOURCES: Readonly<Record<string, VersionSource>> = 
   mageia: endoflife('mageia'),
   'devuan-gnu-linux': endoflife('devuan'),
   'arch-linux': { provider: 'archlinux' },
+  'talos-linux': github('siderolabs/talos'),
+  zimaos: github('IceWhaleTech/ZimaOS'),
+  omarchy: github('basecamp/omarchy'),
+  'vanilla-os': github('Vanilla-OS/os'),
+  minios: github('minios-linux/minios-live'),
+  anduinos: github('Anduin2017/AnduinOS'),
+  bazzite: github('ublue-os/bazzite', FEDORA_BASE),
+  aurora: github('ublue-os/aurora', FEDORA_BASE),
 }

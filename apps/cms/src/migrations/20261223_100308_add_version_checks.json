@@ -460,6 +460,12 @@
           "notNull": false,
           "default": "'latest'"
         },
+        "version_source_pattern": {
+          "name": "version_source_pattern",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
+        },
         "website": {
           "name": "website",
           "type": "varchar",
@@ -1931,7 +1937,7 @@
     "public.enum_distros_version_source_provider": {
       "name": "enum_distros_version_source_provider",
       "schema": "public",
-      "values": ["endoflife", "archlinux"]
+      "values": ["endoflife", "archlinux", "github"]
     },
     "public.enum_distros_version_source_track": {
       "name": "enum_distros_version_source_track",

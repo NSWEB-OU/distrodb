@@ -1,11 +1,17 @@
-export type VersionProvider = 'endoflife' | 'archlinux'
+export type VersionProvider = 'endoflife' | 'archlinux' | 'github'
 export type VersionTrack = 'latest' | 'lts'
 
 export type VersionSource = {
   provider: VersionProvider
-  /** endoflife.date product slug, e.g. "linuxmint". Unused for archlinux. */
+  /** endoflife.date product slug ("linuxmint") or GitHub "owner/repo". Unused for archlinux. */
   product?: string | null
+  /** endoflife.date only. */
   track?: VersionTrack | null
+  /**
+   * GitHub only: regex for the release title, first group is the version. Without
+   * it the version is the number in the tag, so "v1.14.9" gives "1.14.9".
+   */
+  pattern?: string | null
 }
 
 export type FoundVersion = {

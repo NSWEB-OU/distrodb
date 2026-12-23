@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { compareVersions } from '@/version-check/compare'
+import { DEFAULT_VERSION_SOURCES } from '@/version-check/default-sources'
 import { fetchLatestVersion } from '@/version-check/providers'
 
 const TODAY = '2026-12-23'
@@ -92,6 +93,72 @@ describe('fetchLatestVersion', () => {
     })
     const found = await fetchLatestVersion({ provider: 'archlinux' }, getJson, TODAY)
     expect(found).toMatchObject({ version: '2026.12.01', releaseDate: '2026-12-01' })
+  })
+
+  describe('GitHub Releases', () => {
+    const release = (
+      tag: string,
+      date: string,
+      fields: { name?: string; prerelease?: boolean } = {},
+    ) => ({
+      tag_name: tag,
+      name: tag,
+      published_at: `${date}T12:00:00Z`,
+      html_url: `https://github.com/acme/os/releases/tag/${tag}`,
+      prerelease: false,
+      ...fields,
+    })
+    const github =
+      (latest: unknown, recent: unknown[] = []) =>
+      async (url: string) =>
+        url.endsWith('/latest') ? latest : recent
+
+    it('takes the number from the tag of the latest release', async () => {
+      const found = await fetchLatestVersion(
+        { provider: 'github', product: 'acme/os' },
+        github(release('v1.14.9', '2026-12-22')),
+      )
+      expect(found).toEqual({
+        version: '1.14.9',
+        releaseDate: '2026-12-22',
+        sourceUrl: 'https://github.com/acme/os/releases/tag/v1.14.9',
+      })
+    })
+
+    it('falls back to the last stable release when the latest is an unflagged beta', async () => {
+      const beta = release('1.8.1-beta1', '2026-11-23')
+      const found = await fetchLatestVersion(
+        { provider: 'github', product: 'acme/os' },
+        github(beta, [
+          beta,
+          release('1.8.0-rc.2', '2026-10-20', { prerelease: true }),
+          release('1.8.0', '2026-10-15'),
+        ]),
+      )
+      expect(found.version).toBe('1.8.0')
+    })
+
+    it('extracts the version from the title with a pattern', async () => {
+      const { pattern } = DEFAULT_VERSION_SOURCES.aurora
+      const name = 'stable-20261222.1: Stable (F45.20261222, #34ca6d5)'
+      const found = await fetchLatestVersion(
+        { provider: 'github', product: 'acme/os', pattern },
+        github(release('stable-20261222.1', '2026-12-22', { name })),
+      )
+      expect(found.version).toBe('45')
+    })
+
+    it('rejects when there is no version or the repository name is malformed', async () => {
+      await expect(
+        fetchLatestVersion(
+          { provider: 'github', product: 'acme/os' },
+          github(release('nightly', '2026-12-22')),
+        ),
+      ).rejects.toThrow('No version found')
+      await expect(
+        fetchLatestVersion({ provider: 'github', product: 'acme/os/../..' }, github(null)),
+      ).rejects.toThrow('not an "owner/repo" name')
+    })
   })
 
   it('rejects on an unexpected response', async () => {

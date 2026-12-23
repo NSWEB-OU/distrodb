@@ -3,7 +3,7 @@ import { DEFAULT_VERSION_SOURCES } from '../version-check/default-sources'
 
 export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   await db.execute(sql`
-   CREATE TYPE "public"."enum_distros_version_source_provider" AS ENUM('endoflife', 'archlinux');
+   CREATE TYPE "public"."enum_distros_version_source_provider" AS ENUM('endoflife', 'archlinux', 'github');
   CREATE TYPE "public"."enum_distros_version_source_track" AS ENUM('latest', 'lts');
   CREATE TYPE "public"."enum_version_checks_status" AS ENUM('pending', 'error', 'rejected', 'accepted', 'up-to-date');
   CREATE TABLE "version_checks" (
@@ -24,6 +24,7 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   ALTER TABLE "distros" ADD COLUMN "version_source_provider" "enum_distros_version_source_provider";
   ALTER TABLE "distros" ADD COLUMN "version_source_product" varchar;
   ALTER TABLE "distros" ADD COLUMN "version_source_track" "enum_distros_version_source_track" DEFAULT 'latest';
+  ALTER TABLE "distros" ADD COLUMN "version_source_pattern" varchar;
   ALTER TABLE "payload_locked_documents_rels" ADD COLUMN "version_checks_id" integer;
   ALTER TABLE "version_checks" ADD CONSTRAINT "version_checks_distro_id_distros_id_fk" FOREIGN KEY ("distro_id") REFERENCES "public"."distros"("id") ON DELETE set null ON UPDATE no action;
   CREATE UNIQUE INDEX "version_checks_distro_idx" ON "version_checks" USING btree ("distro_id");
@@ -39,7 +40,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
       UPDATE "distros" SET
         "version_source_provider" = ${source.provider},
         "version_source_product" = ${source.product ?? null},
-        "version_source_track" = ${source.track ?? 'latest'}
+        "version_source_track" = ${source.track ?? 'latest'},
+        "version_source_pattern" = ${source.pattern ?? null}
       WHERE "slug" = ${slug};`)
   }
 }
@@ -55,6 +57,7 @@ export async function down({ db, payload, req }: MigrateDownArgs): Promise<void>
   ALTER TABLE "distros" DROP COLUMN "version_source_provider";
   ALTER TABLE "distros" DROP COLUMN "version_source_product";
   ALTER TABLE "distros" DROP COLUMN "version_source_track";
+  ALTER TABLE "distros" DROP COLUMN "version_source_pattern";
   ALTER TABLE "payload_locked_documents_rels" DROP COLUMN "version_checks_id";
   DROP TYPE "public"."enum_distros_version_source_provider";
   DROP TYPE "public"."enum_distros_version_source_track";

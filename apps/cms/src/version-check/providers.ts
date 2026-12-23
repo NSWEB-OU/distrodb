@@ -87,6 +87,62 @@ async function fetchArchLinux(getJson: FetchJson): Promise<FoundVersion> {
   }
 }
 
+type GithubRelease = {
+  tag_name: string
+  name: string | null
+  published_at: string
+  html_url: string
+  prerelease: boolean
+}
+
+function isGithubRelease(value: unknown): value is GithubRelease {
+  return (
+    isRecord(value) &&
+    typeof value.tag_name === 'string' &&
+    (value.name === null || typeof value.name === 'string') &&
+    typeof value.published_at === 'string' &&
+    typeof value.html_url === 'string' &&
+    typeof value.prerelease === 'boolean'
+  )
+}
+
+// Some projects (e.g. ZimaOS) publish betas without the pre-release flag.
+function isStable({ tag_name, prerelease }: GithubRelease): boolean {
+  return !prerelease && !/(alpha|beta|preview|rc)[.-]?\d*$/i.test(tag_name)
+}
+
+async function fetchGithub(
+  repo: string,
+  pattern: string | null | undefined,
+  getJson: FetchJson,
+): Promise<FoundVersion> {
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) throw new Error(`"${repo}" is not an "owner/repo" name`)
+
+  // "Latest" is chosen by the maintainers, unlike the newest date or number: it
+  // isn't a patch for an older branch (Talos) or an old numbering (Vanilla OS).
+  const url = `https://api.github.com/repos/${repo}/releases`
+  let release = await getJson(`${url}/latest`)
+  if (!isGithubRelease(release)) throw new Error(`Unexpected GitHub response for ${repo}`)
+  if (!isStable(release)) {
+    const recent = await getJson(`${url}?per_page=30`)
+    release = Array.isArray(recent) ? recent.filter(isGithubRelease).find(isStable) : undefined
+    if (!isGithubRelease(release)) throw new Error(`No recent stable release of ${repo} on GitHub`)
+  }
+
+  const version = pattern
+    ? new RegExp(pattern).exec(release.name ?? '')?.[1]
+    : /\d+(?:\.\d+)*/.exec(release.tag_name)?.[0]
+  if (!version) {
+    throw new Error(`No version found in GitHub release "${release.name ?? release.tag_name}"`)
+  }
+
+  return {
+    version,
+    releaseDate: release.published_at.slice(0, 10),
+    sourceUrl: release.html_url,
+  }
+}
+
 export async function fetchLatestVersion(
   source: VersionSource,
   getJson: FetchJson,
@@ -98,5 +154,8 @@ export async function fetchLatestVersion(
     case 'endoflife':
       if (!source.product) throw new Error('endoflife.date product slug is not set')
       return fetchEndoflife(source.product, source.track ?? 'latest', getJson, today)
+    case 'github':
+      if (!source.product) throw new Error('GitHub repository is not set')
+      return fetchGithub(source.product, source.pattern, getJson)
   }
 }

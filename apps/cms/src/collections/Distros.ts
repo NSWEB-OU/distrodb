@@ -145,14 +145,17 @@ export const Distros: CollectionConfig = {
           options: [
             { label: 'endoflife.date', value: 'endoflife' },
             { label: 'archlinux.org', value: 'archlinux' },
+            { label: 'GitHub Releases', value: 'github' },
           ],
         },
         {
           name: 'product',
           type: 'text',
           admin: {
-            description: 'Product slug from the endoflife.date URL, e.g. linuxmint.',
-            condition: (_data, siblingData) => siblingData?.provider === 'endoflife',
+            description:
+              'endoflife.date: product slug from the URL, e.g. linuxmint. GitHub: owner/repo, e.g. siderolabs/talos.',
+            condition: (_data, siblingData) =>
+              siblingData?.provider === 'endoflife' || siblingData?.provider === 'github',
           },
         },
         {
@@ -163,6 +166,15 @@ export const Distros: CollectionConfig = {
           admin: {
             description: 'Follow the newest release or only LTS releases.',
             condition: (_data, siblingData) => siblingData?.provider === 'endoflife',
+          },
+        },
+        {
+          name: 'pattern',
+          type: 'text',
+          admin: {
+            description:
+              'Optional regex for the release title, first group is the version. Leave empty to use the number in the tag.',
+            condition: (_data, siblingData) => siblingData?.provider === 'github',
           },
         },
       ],
