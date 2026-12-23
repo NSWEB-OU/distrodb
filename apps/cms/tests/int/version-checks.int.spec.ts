@@ -224,8 +224,14 @@ describe('version checks', () => {
       id: check.id,
       data: { status: 'rejected' },
     })
-    await run(upstream('16.1', '2026-11-03'))
-    expect((await getCheck()).status).toBe('rejected')
+    // The source rolls back to the old numbering and returns.
+    for (const [version, date] of [
+      ['42.3', '2017-07-26'],
+      ['16.1', '2026-11-03'],
+    ]) {
+      await run(upstream(version, date))
+      expect(await getCheck()).toMatchObject({ status: 'rejected', foundVersion: '16.1' })
+    }
 
     await payload.update({
       collection: 'version-checks',
@@ -233,6 +239,8 @@ describe('version checks', () => {
       data: { status: 'accepted' },
     })
     await run(upstream('16.1', '2026-11-03'))
+    expect((await getCheck()).status).toBe('up-to-date')
+    await run(upstream('42.3', '2017-07-26'))
     expect((await getCheck()).status).toBe('up-to-date')
   })
 

@@ -23,17 +23,18 @@ export type Release = {
 }
 
 /**
- * Whether `a` supersedes `b`. A higher number does; a lower major number does
- * too if it was released later, since projects restart their numbering
- * (openSUSE Leap 42.3 -> 15.0). Within one major a lower number never does:
- * that is a patch for an older branch.
+ * Whether `a` supersedes `b`. Across major versions the later release wins,
+ * since projects restart their numbering (openSUSE Leap 42.3 -> 15.0). Within
+ * one major, or without distinct dates, the higher number does: a later but
+ * lower one is a patch for an older branch.
  */
 export function isNewerRelease(a: Release, b: Release): boolean {
-  const diff = compareVersions(a.version, b.version)
-  if (diff >= 0) return diff > 0
-
   const majorA = parseVersion(a.version)?.[0]
   const majorB = parseVersion(b.version)?.[0]
-  if (majorA === undefined || majorB === undefined || majorA >= majorB) return false
-  return Boolean(a.releaseDate && b.releaseDate && a.releaseDate > b.releaseDate)
+  const acrossMajors = majorA !== undefined && majorB !== undefined && majorA !== majorB
+
+  if (acrossMajors && a.releaseDate && b.releaseDate && a.releaseDate !== b.releaseDate) {
+    return a.releaseDate > b.releaseDate
+  }
+  return compareVersions(a.version, b.version) > 0
 }
