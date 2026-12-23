@@ -1,4 +1,5 @@
 import { APIError, type CollectionAfterChangeHook, type CollectionConfig } from 'payload'
+import { lockRows } from '../version-check/transaction'
 
 // Copies an accepted version onto the distro. Shares `req`, so both writes are
 // one transaction.
@@ -9,6 +10,7 @@ const applyAcceptedVersion: CollectionAfterChangeHook = async ({ doc, previousDo
   }
 
   const id = typeof doc.distro === 'object' ? doc.distro.id : doc.distro
+  await lockRows(req, 'distros', 'id', id)
   const distro = await req.payload.findByID({ collection: 'distros', id, depth: 0, req })
   const siteVersion = distro.latestVersion ?? ''
   if (siteVersion !== (doc.currentVersion ?? '')) {

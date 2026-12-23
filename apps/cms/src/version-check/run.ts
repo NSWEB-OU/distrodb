@@ -1,6 +1,7 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 import { compareVersions } from './compare'
 import { fetchJson, fetchLatestVersion, type FetchJson } from './providers'
+import { inTransaction, lockRows } from './transaction'
 import type { FoundVersion, VersionCheckStatus, VersionSource } from './types'
 
 // payload-types.ts is gitignored/regenerated on demand, so these shapes are
@@ -16,7 +17,6 @@ type CheckRow = {
   id: number
   status: VersionCheckStatus
   foundVersion?: string | null
-  updatedAt: string
 }
 type CheckResult = {
   status: VersionCheckStatus
@@ -63,24 +63,25 @@ function resolveFailure(error: string, previous: CheckRow | undefined): CheckRes
   return { status: keepStatus ? previous.status : 'error', error }
 }
 
-/** Returns null if there was nothing to save: the distro is gone or the check was just reviewed. */
-async function checkDistro(
-  payload: Payload,
-  { id, slug, versionSource }: DistroRow,
-  getJson: FetchJson,
-): Promise<VersionCheckStatus | null> {
-  const outcome: FoundVersion | { error: string } = await fetchLatestVersion(
-    versionSource,
-    getJson,
-  ).catch((error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }))
+type Outcome = FoundVersion | { error: string }
 
-  // Read only after the request: an admin may have edited the distro or
-  // reviewed its check while it was in flight.
+/** Returns null if the distro was deleted in the meantime. */
+async function saveOutcome(
+  req: PayloadRequest,
+  id: number,
+  outcome: Outcome,
+): Promise<VersionCheckStatus | null> {
+  const { payload } = req
+  // An admin reviewing this check now either finishes first and is seen below,
+  // or waits and is applied on top.
+  await lockRows(req, 'version_checks', 'distro_id', id)
+
   const distro = (await payload.findByID({
     collection: 'distros',
     id,
     depth: 0,
     disableErrors: true,
+    req,
   })) as unknown as DistroRow | null
   if (!distro) return null
   const existing = await payload.find({
@@ -88,6 +89,7 @@ async function checkDistro(
     where: { distro: { equals: id } },
     limit: 1,
     depth: 0,
+    req,
   })
   const previous = existing.docs[0] as unknown as CheckRow | undefined
 
@@ -107,28 +109,31 @@ async function checkDistro(
   }
 
   if (previous) {
-    const { docs, errors } = await payload.update({
-      collection: 'version-checks',
-      where: { id: { equals: previous.id }, updatedAt: { equals: previous.updatedAt } },
-      data,
-    })
-    if (errors.length > 0) throw new Error(`Failed to save ${slug}: ${errors[0].message}`)
-    if (docs.length === 0) {
-      payload.logger.info(`${slug}: reviewed during the check, skipped`)
-      return null
-    }
+    await payload.update({ collection: 'version-checks', id: previous.id, data, req })
   } else {
-    await payload.create({ collection: 'version-checks', data })
+    await payload.create({ collection: 'version-checks', data, req })
   }
 
   if ('error' in outcome) {
-    payload.logger.warn(`Version check failed for ${slug}: ${outcome.error}`)
+    payload.logger.warn(`Version check failed for ${distro.slug}: ${outcome.error}`)
     return 'error'
   }
   if (result.status === 'pending') {
-    payload.logger.info(`${slug}: ${currentVersion || '(none)'} -> ${outcome.version}`)
+    payload.logger.info(`${distro.slug}: ${currentVersion || '(none)'} -> ${outcome.version}`)
   }
   return result.status
+}
+
+async function checkDistro(
+  payload: Payload,
+  { id, versionSource }: DistroRow,
+  getJson: FetchJson,
+): Promise<VersionCheckStatus | null> {
+  // Fetched before the transaction starts, so a slow source doesn't hold the lock.
+  const outcome: Outcome = await fetchLatestVersion(versionSource, getJson).catch(
+    (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
+  )
+  return inTransaction(payload, (req) => saveOutcome(req, id, outcome))
 }
 
 /**

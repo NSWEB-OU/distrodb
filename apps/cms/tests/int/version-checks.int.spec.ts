@@ -5,6 +5,7 @@ import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { runVersionChecks } from '@/version-check/run'
 import type { FetchJson } from '@/version-check/providers'
+import { inTransaction } from '@/version-check/transaction'
 
 const SLUG = 'version-check-test-distro'
 
@@ -26,6 +27,22 @@ const getCheck = async () => {
     depth: 0,
   })
   return docs[0]
+}
+
+/** Runs `other` while `change` is written but not committed yet, then commits it. */
+const duringUncommitted = async <T>(
+  change: Parameters<typeof inTransaction<unknown>>[1],
+  other: () => Promise<T>,
+): Promise<T> => {
+  let pending: Promise<T> | undefined
+  await inTransaction(payload, async (req) => {
+    await change(req)
+    pending = other()
+    pending.catch(() => {})
+    // Long enough for `other` to reach the row held by this transaction.
+    await new Promise((resolve) => setTimeout(resolve, 300))
+  })
+  return pending as Promise<T>
 }
 
 const deleteTestDistro = () =>
@@ -146,15 +163,49 @@ describe('version checks', () => {
     ).rejects.toThrow('changed to "1.5"')
   })
 
-  it('copies an accepted version to the distro', async () => {
+  it('keeps a rejection committed while the check was being saved', async () => {
     await run(upstream('1.6', '2025-07-01'))
+    const { id } = await getCheck()
+
+    await duringUncommitted(
+      (req) =>
+        payload.update({
+          collection: 'version-checks',
+          id,
+          data: { status: 'rejected' },
+          req,
+        }),
+      () => run(upstream('1.6', '2025-07-01')),
+    )
+    expect((await getCheck()).status).toBe('rejected')
+  })
+
+  it('refuses to accept while the distro is being changed', async () => {
+    const { id } = await getCheck()
+    const accept = duringUncommitted(
+      (req) =>
+        payload.update({
+          collection: 'distros',
+          id: distroId,
+          data: { latestVersion: '1.5.1' },
+          req,
+        }),
+      () => payload.update({ collection: 'version-checks', id, data: { status: 'accepted' } }),
+    )
+    await expect(accept).rejects.toThrow('changed to "1.5.1"')
+    const distro = await payload.findByID({ collection: 'distros', id: distroId })
+    expect(distro.latestVersion).toBe('1.5.1')
+  })
+
+  it('copies an accepted version to the distro', async () => {
+    await run(upstream('1.7', '2025-08-01'))
     const { id } = await getCheck()
     await payload.update({ collection: 'version-checks', id, data: { status: 'accepted' } })
 
     const distro = await payload.findByID({ collection: 'distros', id: distroId })
-    expect(distro).toMatchObject({ latestVersion: '1.6', releaseDate: '2025-07-01' })
+    expect(distro).toMatchObject({ latestVersion: '1.7', releaseDate: '2025-08-01' })
 
-    await run(upstream('1.6', '2025-07-01'))
+    await run(upstream('1.7', '2025-08-01'))
     expect((await getCheck()).status).toBe('up-to-date')
   })
 
