@@ -1,5 +1,14 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionBeforeDeleteHook, CollectionConfig } from 'payload'
 import { revalidateAfterChange, revalidateAfterDelete } from '../hooks/revalidate'
+
+// version-checks.distro is required, so its row has to go before the distro does.
+const deleteVersionCheck: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  await req.payload.delete({
+    collection: 'version-checks',
+    where: { distro: { equals: id } },
+    req,
+  })
+}
 
 // Mirrors the DistroDetail shape in @distrodb/types. Logo/screenshots are
 // Payload uploads (media collection, S3-backed) - see PROJECT_CONTEXT.md
@@ -15,6 +24,7 @@ export const Distros: CollectionConfig = {
   },
   hooks: {
     afterChange: [revalidateAfterChange('distros')],
+    beforeDelete: [deleteVersionCheck],
     afterDelete: [revalidateAfterDelete('distros')],
   },
   fields: [
@@ -116,6 +126,46 @@ export const Distros: CollectionConfig = {
       admin: {
         description: 'ISO date string (YYYY-MM-DD). Omit for rolling releases with no fixed date.',
       },
+    },
+    {
+      name: 'versionSource',
+      type: 'group',
+      // Internal: keep it out of the public API response.
+      access: {
+        read: ({ req }) => Boolean(req.user),
+      },
+      admin: {
+        description:
+          'Where the daily version check looks up the latest version. Leave the provider empty to maintain the version by hand.',
+      },
+      fields: [
+        {
+          name: 'provider',
+          type: 'select',
+          options: [
+            { label: 'endoflife.date', value: 'endoflife' },
+            { label: 'archlinux.org', value: 'archlinux' },
+          ],
+        },
+        {
+          name: 'product',
+          type: 'text',
+          admin: {
+            description: 'Product slug from the endoflife.date URL, e.g. linuxmint.',
+            condition: (_data, siblingData) => siblingData?.provider === 'endoflife',
+          },
+        },
+        {
+          name: 'track',
+          type: 'select',
+          defaultValue: 'latest',
+          options: ['latest', 'lts'],
+          admin: {
+            description: 'Follow the newest release or only LTS releases.',
+            condition: (_data, siblingData) => siblingData?.provider === 'endoflife',
+          },
+        },
+      ],
     },
     {
       name: 'website',

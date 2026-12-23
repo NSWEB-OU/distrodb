@@ -30,25 +30,25 @@ Wrong version number, dead link, outdated package manager, etc.? Two options, pi
 Open a **[new distro issue](https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml)**
 and fill in the form. The fields map directly to the **Distros** collection in the CMS:
 
-| Field                 | Notes                                                             |
-| --------------------- | ------------------------------------------------------------------ |
-| `slug`                | URL-friendly, unique, e.g. `my-distro`                              |
-| `name`                | Display name                                                       |
-| `description`         | One-sentence summary                                                |
-| `longDescription`     | Full overview                                                       |
-| `tags`                | See [/glossary](https://distrodb.xyz/glossary) for the vocabulary   |
-| `base`                | Base distro, if any (blank if independent)                          |
-| `desktopEnvironments` | List of available DEs                                               |
-| `packageManager`      | e.g. `apt`, `dnf`, `pacman`                                          |
-| `initSystem`          | e.g. `systemd`, `runit`, `OpenRC`                                    |
-| `architecture`        | e.g. `x86_64`, `ARM64`                                               |
-| `releaseModel`        | `fixed`, `rolling`, or `semi-rolling`                                |
-| `latestVersion`       | Current version                                                     |
-| `releaseDate`         | ISO date                                                             |
-| `website`, `docs`, `download` | Links                                                        |
-| `distroSea`           | Optional - slug on [distrosea.com](https://distrosea.com) if it can be test-driven there |
-| `highlights`          | Optional key features                                                |
-| `difficulty`          | `beginner`, `intermediate`, or `advanced`                            |
+| Field                         | Notes                                                                                    |
+| ----------------------------- | ---------------------------------------------------------------------------------------- |
+| `slug`                        | URL-friendly, unique, e.g. `my-distro`                                                   |
+| `name`                        | Display name                                                                             |
+| `description`                 | One-sentence summary                                                                     |
+| `longDescription`             | Full overview                                                                            |
+| `tags`                        | See [/glossary](https://distrodb.xyz/glossary) for the vocabulary                        |
+| `base`                        | Base distro, if any (blank if independent)                                               |
+| `desktopEnvironments`         | List of available DEs                                                                    |
+| `packageManager`              | e.g. `apt`, `dnf`, `pacman`                                                              |
+| `initSystem`                  | e.g. `systemd`, `runit`, `OpenRC`                                                        |
+| `architecture`                | e.g. `x86_64`, `ARM64`                                                                   |
+| `releaseModel`                | `fixed`, `rolling`, or `semi-rolling`                                                    |
+| `latestVersion`               | Current version                                                                          |
+| `releaseDate`                 | ISO date                                                                                 |
+| `website`, `docs`, `download` | Links                                                                                    |
+| `distroSea`                   | Optional - slug on [distrosea.com](https://distrosea.com) if it can be test-driven there |
+| `highlights`                  | Optional key features                                                                    |
+| `difficulty`                  | `beginner`, `intermediate`, or `advanced`                                                |
 
 A maintainer reviews the submission (accuracy, duplicate check, tag conventions) and creates the
 entry in the CMS once it's ready.
@@ -68,6 +68,8 @@ the distro entry.
 
 - CMS admin: `http://localhost:3001/admin` (collection: **Distros**), or the production admin URL.
 - All fields from the tables/forms above map 1:1 to `apps/cms/src/collections/Distros.ts`.
+- Version bumps found by the daily check wait in **Version Checks**: **Accept** a row to update the
+  distro, or **Reject** it to skip that version (see PROJECT_CONTEXT.md, Version Checks).
 - Uploads go through the `img` (single) and `screenshots` (`hasMany`) fields on the distro entry,
   which reference the `media` collection.
 - `apps/web/lib/data/distros.json` is kept only as the original seed source

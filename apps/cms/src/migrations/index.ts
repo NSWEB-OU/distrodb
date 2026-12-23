@@ -1,6 +1,7 @@
 import * as migration_20260815_153039_initial from './20260815_153039_initial'
 import * as migration_20260815_172657_changelog from './20260815_172657_changelog'
 import * as migration_20260908_131049_add_distro_verified from './20260908_131049_add_distro_verified'
+import * as migration_20261223_100308_add_version_checks from './20261223_100308_add_version_checks'
 
 export const migrations = [
   {
@@ -17,5 +18,10 @@ export const migrations = [
     up: migration_20260908_131049_add_distro_verified.up,
     down: migration_20260908_131049_add_distro_verified.down,
     name: '20260908_131049_add_distro_verified',
+  },
+  {
+    up: migration_20261223_100308_add_version_checks.up,
+    down: migration_20261223_100308_add_version_checks.down,
+    name: '20261223_100308_add_version_checks',
   },
 ]

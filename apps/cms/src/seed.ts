@@ -11,6 +11,7 @@ import { readFile } from 'fs/promises'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import type { DistroDetail } from '@distrodb/types'
+import { DEFAULT_VERSION_SOURCES } from './version-check/default-sources'
 
 const dirname = path.dirname(fileURLToPath(import.meta.url))
 const DISTROS_JSON_PATH = path.resolve(dirname, '../../web/lib/data/distros.json')
@@ -41,7 +42,7 @@ const seed = async () => {
     } else {
       await payload.create({
         collection: 'distros',
-        data,
+        data: { ...data, versionSource: DEFAULT_VERSION_SOURCES[distro.slug] },
       })
       payload.logger.info(`Created distro: ${distro.slug}`)
     }

@@ -1,0 +1,37 @@
+import type { VersionSource } from './types'
+
+const endoflife = (product: string, track: VersionSource['track'] = 'latest'): VersionSource => ({
+  provider: 'endoflife',
+  product,
+  track,
+})
+
+/**
+ * Initial version sources by distro slug. Applied once: by the
+ * add_version_checks migration to existing distros and by the seed to new
+ * ones. After that the `versionSource` field in the CMS is authoritative.
+ */
+export const DEFAULT_VERSION_SOURCES: Readonly<Record<string, VersionSource>> = {
+  ubuntu: endoflife('ubuntu', 'lts'),
+  kubuntu: endoflife('ubuntu', 'lts'),
+  xubuntu: endoflife('ubuntu', 'lts'),
+  lubuntu: endoflife('ubuntu', 'lts'),
+  'linux-mint': endoflife('linuxmint'),
+  debian: endoflife('debian'),
+  fedora: endoflife('fedora'),
+  'pop-os': endoflife('pop-os'),
+  'mx-linux': endoflife('mxlinux'),
+  'opensuse-leap': endoflife('opensuse'),
+  nixos: endoflife('nixos'),
+  'red-hat-enterprise-linux': endoflife('rhel'),
+  'rocky-linux': endoflife('rocky-linux'),
+  'almalinux-os': endoflife('almalinux'),
+  centos: endoflife('centos-stream'),
+  tails: endoflife('tails'),
+  'alpine-linux': endoflife('alpine-linux'),
+  'slackware-linux': endoflife('slackware'),
+  antix: endoflife('antix'),
+  mageia: endoflife('mageia'),
+  'devuan-gnu-linux': endoflife('devuan'),
+  'arch-linux': { provider: 'archlinux' },
+}
