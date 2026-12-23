@@ -100,7 +100,9 @@ async function checkDistro(
     ...result,
     distro: id,
     name: distro.name,
-    currentVersion,
+    // A failed fetch keeps the previously found version, so keep the site version
+    // it was compared with too: accepting relies on that pair (see VersionChecks.ts).
+    ...(previous && 'error' in outcome ? {} : { currentVersion }),
     checkedAt: new Date().toISOString(),
   }
 

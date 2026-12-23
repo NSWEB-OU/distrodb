@@ -130,6 +130,22 @@ describe('version checks', () => {
     expect(distro).toMatchObject({ latestVersion: '1.5', releaseDate: '2025-06-01' })
   })
 
+  it('still refuses a stale check after a failed fetch', async () => {
+    await run(async () => {
+      throw new Error('source is down')
+    })
+    const check = await getCheck()
+    expect(check).toMatchObject({ status: 'pending', foundVersion: '1.4', currentVersion: '1.0' })
+
+    await expect(
+      payload.update({
+        collection: 'version-checks',
+        id: check.id,
+        data: { status: 'accepted' },
+      }),
+    ).rejects.toThrow('changed to "1.5"')
+  })
+
   it('copies an accepted version to the distro', async () => {
     await run(upstream('1.6', '2025-07-01'))
     const { id } = await getCheck()
