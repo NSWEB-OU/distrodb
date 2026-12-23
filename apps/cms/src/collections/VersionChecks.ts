@@ -8,9 +8,21 @@ const applyAcceptedVersion: CollectionAfterChangeHook = async ({ doc, previousDo
     throw new APIError('Nothing to accept: the source returned no version.', 400, null, true)
   }
 
+  const id = typeof doc.distro === 'object' ? doc.distro.id : doc.distro
+  const distro = await req.payload.findByID({ collection: 'distros', id, depth: 0, req })
+  const siteVersion = distro.latestVersion ?? ''
+  if (siteVersion !== (doc.currentVersion ?? '')) {
+    throw new APIError(
+      `The distro was changed to "${siteVersion}" after this check. Run check:versions again before accepting.`,
+      409,
+      null,
+      true,
+    )
+  }
+
   await req.payload.update({
     collection: 'distros',
-    id: typeof doc.distro === 'object' ? doc.distro.id : doc.distro,
+    id,
     data: { latestVersion: doc.foundVersion, releaseDate: doc.foundReleaseDate },
     req,
   })

@@ -90,14 +90,55 @@ describe('version checks', () => {
     expect(await getCheck()).toMatchObject({ status: 'pending', foundVersion: '1.2' })
   })
 
+  it('remembers the rejected version when the source rolls back', async () => {
+    const { id } = await getCheck()
+    await payload.update({ collection: 'version-checks', id, data: { status: 'rejected' } })
+
+    // Still newer than the site, then equal to it, then back again.
+    for (const version of ['1.1', '1.0', '1.2']) {
+      await run(upstream(version, '2025-02-01'))
+      expect(await getCheck()).toMatchObject({ status: 'rejected', foundVersion: '1.2' })
+    }
+
+    await run(upstream('1.3', '2025-04-01'))
+    expect(await getCheck()).toMatchObject({ status: 'pending', foundVersion: '1.3' })
+  })
+
+  it('does not undo a rejection made while the request was in flight', async () => {
+    const { id } = await getCheck()
+    await run(async (url) => {
+      await payload.update({ collection: 'version-checks', id, data: { status: 'rejected' } })
+      return upstream('1.3', '2025-04-01')(url)
+    })
+    expect((await getCheck()).status).toBe('rejected')
+  })
+
+  it('refuses to accept a check once the distro has changed', async () => {
+    await run(upstream('1.4', '2025-05-01'))
+    const { id } = await getCheck()
+    await payload.update({
+      collection: 'distros',
+      id: distroId,
+      data: { latestVersion: '1.5', releaseDate: '2025-06-01' },
+    })
+
+    await expect(
+      payload.update({ collection: 'version-checks', id, data: { status: 'accepted' } }),
+    ).rejects.toThrow('changed to "1.5"')
+    expect((await getCheck()).status).toBe('pending')
+    const distro = await payload.findByID({ collection: 'distros', id: distroId })
+    expect(distro).toMatchObject({ latestVersion: '1.5', releaseDate: '2025-06-01' })
+  })
+
   it('copies an accepted version to the distro', async () => {
+    await run(upstream('1.6', '2025-07-01'))
     const { id } = await getCheck()
     await payload.update({ collection: 'version-checks', id, data: { status: 'accepted' } })
 
     const distro = await payload.findByID({ collection: 'distros', id: distroId })
-    expect(distro).toMatchObject({ latestVersion: '1.2', releaseDate: '2025-03-01' })
+    expect(distro).toMatchObject({ latestVersion: '1.6', releaseDate: '2025-07-01' })
 
-    await run(upstream('1.2', '2025-03-01'))
+    await run(upstream('1.6', '2025-07-01'))
     expect((await getCheck()).status).toBe('up-to-date')
   })
 
