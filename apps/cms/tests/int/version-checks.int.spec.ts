@@ -18,6 +18,19 @@ const upstream =
     result: { releases: [{ name: version, releaseDate: date, isLts: false, latest: null }] },
   })
 
+const cycles =
+  (...releases: [name: string, date: string, latest: string, latestDate: string][]): FetchJson =>
+  async () => ({
+    result: {
+      releases: releases.map(([name, releaseDate, latest, date]) => ({
+        name,
+        releaseDate,
+        isLts: false,
+        latest: { name: latest, date },
+      })),
+    },
+  })
+
 const run = (getJson: FetchJson) => runVersionChecks(payload, { getJson, slugs: [SLUG] })
 
 const getCheck = async () => {
@@ -242,6 +255,21 @@ describe('version checks', () => {
     expect((await getCheck()).status).toBe('up-to-date')
     await run(upstream('42.3', '2017-07-26'))
     expect((await getCheck()).status).toBe('up-to-date')
+  })
+
+  it('queues a new major over a later point release of the old one', async () => {
+    await payload.update({
+      collection: 'distros',
+      id: distroId,
+      data: { latestVersion: '12.13', releaseDate: '2026-01-10' },
+    })
+    await run(
+      cycles(
+        ['13', '2025-08-09', '13.0', '2025-08-09'],
+        ['12', '2023-06-10', '12.13', '2026-01-10'],
+      ),
+    )
+    expect(await getCheck()).toMatchObject({ status: 'pending', foundVersion: '13.0' })
   })
 
   it('is invisible to anonymous API users', async () => {

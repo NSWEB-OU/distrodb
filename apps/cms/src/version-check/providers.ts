@@ -47,11 +47,12 @@ async function fetchEndoflife(
   const releases = isRecord(body) && isRecord(body.result) ? body.result.releases : undefined
   if (!Array.isArray(releases)) throw new Error(`Unexpected endoflife.date response for ${product}`)
 
-  const newest = releases
+  const released = releases
     .filter(isEndoflifeRelease)
     // Non-numeric cycles are separate product lines (e.g. Mint's "lmde7"), and
     // announced releases are listed before they ship.
     .filter((release) => /^\d/.test(release.name) && release.releaseDate <= today)
+  const newest = released
     .filter((release) => track !== 'lts' || release.isLts)
     // By date, not number: openSUSE Leap went from 42.3 to 15.0.
     .sort((a, b) => b.releaseDate.localeCompare(a.releaseDate))[0]
@@ -61,6 +62,7 @@ async function fetchEndoflife(
     version: newest.latest?.name ?? newest.name,
     releaseDate: newest.latest?.date ?? newest.releaseDate,
     sourceUrl: `https://endoflife.date/${product}`,
+    cycles: released.map(({ name, releaseDate }) => ({ name, releaseDate })),
   }
 }
 

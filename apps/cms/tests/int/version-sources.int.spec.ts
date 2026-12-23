@@ -40,6 +40,7 @@ describe('fetchLatestVersion', () => {
       version: '13.8',
       releaseDate: '2026-11-21',
       sourceUrl: 'https://endoflife.date/debian',
+      cycles: [{ name: '13', releaseDate: '2025-08-09' }],
     })
   })
 

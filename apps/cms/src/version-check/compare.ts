@@ -1,3 +1,5 @@
+import type { ReleaseCycle } from './types'
+
 /** First dotted number in a version label: `13.5 "Trixie"` -> [13, 5]. */
 function parseVersion(version: string): number[] | null {
   const match = version.match(/\d+(?:\.\d+)*/)
@@ -22,19 +24,36 @@ export type Release = {
   releaseDate?: string | null
 }
 
-/**
- * Whether `a` supersedes `b`. Across major versions the later release wins,
- * since projects restart their numbering (openSUSE Leap 42.3 -> 15.0). Within
- * one major, or without distinct dates, the higher number does: a later but
- * lower one is a patch for an older branch.
- */
-export function isNewerRelease(a: Release, b: Release): boolean {
-  const majorA = parseVersion(a.version)?.[0]
-  const majorB = parseVersion(b.version)?.[0]
-  const acrossMajors = majorA !== undefined && majorB !== undefined && majorA !== majorB
+/** The most specific cycle a version belongs to: 12.13 -> "12", 26.04.1 -> "26.04". */
+function findCycle(version: string, cycles: ReleaseCycle[]): ReleaseCycle | undefined {
+  const parts = parseVersion(version)
+  if (!parts) return undefined
+  return cycles
+    .map((cycle) => ({ cycle, prefix: parseVersion(cycle.name) ?? [] }))
+    .filter(({ prefix }) => prefix.length > 0 && prefix.every((part, i) => part === parts[i]))
+    .sort((a, b) => b.prefix.length - a.prefix.length)[0]?.cycle
+}
 
-  if (acrossMajors && a.releaseDate && b.releaseDate && a.releaseDate !== b.releaseDate) {
-    return a.releaseDate > b.releaseDate
+/**
+ * Whether `a` supersedes `b`. Different cycles are ordered by when each cycle
+ * came out: numbers can restart (openSUSE Leap 42.3 -> 15.0), and the date of a
+ * point release says nothing, as older cycles keep getting them (Debian 12.13
+ * is later than 13.0). Everything else is ordered by number.
+ */
+export function isNewerRelease(a: Release, b: Release, cycles: ReleaseCycle[] = []): boolean {
+  const cycleA = findCycle(a.version, cycles)
+  const cycleB = findCycle(b.version, cycles)
+
+  let dateA = cycleA?.releaseDate
+  let dateB = cycleB?.releaseDate
+  // The source no longer lists one of them, e.g. it withdrew a release: its own
+  // date is the best guess left, needed only if the numbering may have restarted.
+  const sameMajor = parseVersion(a.version)?.[0] === parseVersion(b.version)?.[0]
+  if (!sameMajor && Boolean(cycleA) !== Boolean(cycleB)) {
+    dateA ??= a.releaseDate ?? undefined
+    dateB ??= b.releaseDate ?? undefined
   }
+
+  if (cycleA !== cycleB && dateA && dateB && dateA !== dateB) return dateA > dateB
   return compareVersions(a.version, b.version) > 0
 }

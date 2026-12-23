@@ -37,8 +37,8 @@ function isStillRejected(current: Release, found: FoundVersion, previous: CheckR
   }
   return (
     previous.status === 'rejected' &&
-    !isNewerRelease(found, rejected) &&
-    isNewerRelease(rejected, current)
+    !isNewerRelease(found, rejected, found.cycles) &&
+    isNewerRelease(rejected, current, found.cycles)
   )
 }
 
@@ -54,7 +54,7 @@ function resolveResult(
     return { status: 'rejected', error: null }
   }
   return {
-    status: isNewerRelease(found, current) ? 'pending' : 'up-to-date',
+    status: isNewerRelease(found, current, found.cycles) ? 'pending' : 'up-to-date',
     error: null,
     foundVersion: found.version,
     foundReleaseDate: found.releaseDate,
