@@ -53,11 +53,16 @@ const ways = [
     icon: HandHeart,
     title: "Improve distro data",
     description:
-      "All distribution data lives in a plain JSON file. You can open a PR to add a missing distro, fix incorrect info, or add screenshots.",
+      'Distribution data is managed in our CMS and reviewed by maintainers. Submit a missing distro via GitHub Issues. To fix incorrect info, open an issue or use the "Suggest a change" button on the distro\'s page.',
     ctas: [
       {
-        label: "Edit data on GitHub",
-        href: "https://github.com/NSWEB-OU/distrodb",
+        label: "Add a distro",
+        href: "https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml",
+        external: true,
+      },
+      {
+        label: "Fix distro data",
+        href: "https://github.com/NSWEB-OU/distrodb/issues/new?template=data-correction.yml",
         external: true,
       },
     ],

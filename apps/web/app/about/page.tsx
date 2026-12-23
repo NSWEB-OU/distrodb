@@ -55,9 +55,9 @@ const features = [
   },
   {
     icon: DatabaseIcon,
-    title: "Open data",
+    title: "Curated data",
     description:
-      "All distro data is stored in a plain JSON file in the repository - easy to audit, contribute to, and extend.",
+      "All distro data is managed in Payload CMS and reviewed by maintainers - anyone can submit a new distro or a correction via GitHub Issues.",
   },
 ];
 
