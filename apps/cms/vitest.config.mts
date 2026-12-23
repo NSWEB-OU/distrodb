@@ -8,5 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     include: ['tests/int/**/*.int.spec.ts'],
+    // Specs share one database, and Payload pushes the dev schema on init.
+    fileParallelism: false,
   },
 })
