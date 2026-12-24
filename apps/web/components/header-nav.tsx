@@ -11,55 +11,22 @@ import {
   NavigationMenuTrigger,
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import {
-  Accordion,
-  AccordionItem,
-  AccordionTrigger,
-  AccordionPanel,
-} from "@/components/ui/accordion";
 import { Separator } from "@/components/ui/separator";
-import { Button } from "@/components/ui/button";
+import { MobileNav } from "@/components/mobile-nav";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { FEATURED_COMPARISONS } from "@/lib/comparisons";
-import { cn } from "@/lib/utils";
+import { GITHUB_URL, legalLinks, primaryLinks } from "@/lib/navigation";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
   GithubIcon,
   HeartAddIcon,
-  Menu01Icon,
-  MagicWand01Icon,
-  Book02Icon,
-  FolderLibraryIcon,
-  ChartIncreaseIcon,
   InformationCircleIcon,
   Flag02Icon,
   Notebook01Icon,
   CustomerService01Icon,
-  ShieldIcon,
-  LegalDocument01Icon,
-  News01Icon,
 } from "@hugeicons/core-free-icons";
 
 type IconType = IconSvgElement;
-
-const wizardHref = "/wizard";
-
-const primaryLinks: { title: string; href: string; icon: IconType }[] = [
-  { title: "Distro wizard", href: wizardHref, icon: MagicWand01Icon },
-  { title: "Glossary", href: "/glossary", icon: Book02Icon },
-  { title: "Resources", href: "/resources", icon: FolderLibraryIcon },
-  { title: "Popularity", href: "/popularity", icon: ChartIncreaseIcon },
-  { title: "Blog", href: "/blog", icon: News01Icon },
-];
 
 const projectLinks: { title: string; href: string; description: string; icon: IconType }[] = [
   {
@@ -85,11 +52,6 @@ const projectLinks: { title: string; href: string; description: string; icon: Ic
 const supportLinks: { title: string; href: string; icon: IconType }[] = [
   { title: "Support us", href: "/support", icon: HeartAddIcon },
   { title: "Contact", href: "/contact", icon: CustomerService01Icon },
-];
-
-const legalLinks: { title: string; href: string; icon: IconType }[] = [
-  { title: "Privacy Policy", href: "/privacy", icon: ShieldIcon },
-  { title: "Terms of Service", href: "/terms", icon: LegalDocument01Icon },
 ];
 
 export function HeaderNav() {
@@ -176,7 +138,7 @@ export function HeaderNav() {
       {/* Icon links */}
       <div className="hidden items-center gap-1 lg:flex">
         <Link
-          href="https://github.com/NSWEB-OU/distrodb"
+          href={GITHUB_URL}
           target="_blank"
           rel="noopener noreferrer"
           aria-label="GitHub repository"
@@ -186,91 +148,7 @@ export function HeaderNav() {
         </Link>
       </div>
 
-      {/* Mobile navigation */}
-      <Sheet>
-        <SheetTrigger className="lg:hidden" render={<Button variant="ghost" size="icon-sm" />}>
-          <HugeiconsIcon icon={Menu01Icon} size="1.125rem" />
-          <span className="sr-only">Open menu</span>
-        </SheetTrigger>
-        <SheetContent side="right">
-          <SheetHeader>
-            <SheetTitle>Navigation</SheetTitle>
-          </SheetHeader>
-          <nav className="flex flex-1 flex-col overflow-y-auto px-4 pb-4">
-            <div className="flex flex-col gap-1">
-              {primaryLinks.map((link) => (
-                <MobileLink key={link.title} href={link.href} title={link.title} icon={link.icon} />
-              ))}
-            </div>
-
-            <Accordion className="mt-3">
-              <AccordionItem value="comparisons">
-                <AccordionTrigger>Comparisons</AccordionTrigger>
-                <AccordionPanel>
-                  <div className="flex flex-col gap-0.5">
-                    {FEATURED_COMPARISONS.map((item) => (
-                      <MobileLink key={item.title} href={item.href} title={item.title} compact />
-                    ))}
-                  </div>
-                </AccordionPanel>
-              </AccordionItem>
-              <AccordionItem value="project">
-                <AccordionTrigger>Project</AccordionTrigger>
-                <AccordionPanel>
-                  <div className="flex flex-col gap-0.5">
-                    {projectLinks.map((item) => (
-                      <MobileLink
-                        key={item.title}
-                        href={item.href}
-                        title={item.title}
-                        description={item.description}
-                        icon={item.icon}
-                      />
-                    ))}
-                    <Separator className="my-1.5" />
-                    {supportLinks.map((item) => (
-                      <MobileLink
-                        key={item.title}
-                        href={item.href}
-                        title={item.title}
-                        icon={item.icon}
-                      />
-                    ))}
-                    <Separator className="my-1.5" />
-                    <div className="flex flex-col">
-                      {legalLinks.map((item) => (
-                        <MobileLink
-                          key={item.title}
-                          href={item.href}
-                          title={item.title}
-                          compact
-                          muted
-                        />
-                      ))}
-                    </div>
-                  </div>
-                </AccordionPanel>
-              </AccordionItem>
-            </Accordion>
-          </nav>
-          <SheetFooter className="border-border border-t pt-3">
-            <SheetClose
-              nativeButton={false}
-              render={
-                <Link
-                  href="https://github.com/NSWEB-OU/distrodb"
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-muted-foreground hover:bg-muted hover:text-foreground flex items-center gap-2.5 rounded-none px-2 py-2 text-sm"
-                >
-                  <HugeiconsIcon icon={GithubIcon} size="1.125rem" />
-                  GitHub repository
-                </Link>
-              }
-            />
-          </SheetFooter>
-        </SheetContent>
-      </Sheet>
+      <MobileNav projectLinks={[...projectLinks, ...supportLinks]} className="lg:hidden" />
     </div>
   );
 }
@@ -315,49 +193,5 @@ function CompactListItem({ title, href, icon }: { title: string; href: string; i
         }
       />
     </li>
-  );
-}
-
-function MobileLink({
-  href,
-  title,
-  icon,
-  description,
-  compact,
-  muted,
-}: {
-  href: string;
-  title: string;
-  icon?: IconType;
-  description?: string;
-  compact?: boolean;
-  muted?: boolean;
-}) {
-  return (
-    <SheetClose
-      nativeButton={false}
-      render={
-        <Link
-          href={href}
-          className={cn(
-            "hover:bg-muted flex items-center gap-2.5 rounded-none px-2 text-sm",
-            compact ? "py-1.5" : "py-2",
-            muted && "text-muted-foreground text-xs"
-          )}
-        >
-          {icon && !compact && (
-            <span className="bg-muted text-muted-foreground flex size-7 shrink-0 items-center justify-center [&_svg]:size-3.5">
-              <HugeiconsIcon icon={icon} />
-            </span>
-          )}
-          <span className="flex flex-col">
-            <span className={cn("leading-none", !muted && "font-medium")}>{title}</span>
-            {description && (
-              <span className="text-muted-foreground mt-1 text-xs leading-snug">{description}</span>
-            )}
-          </span>
-        </Link>
-      }
-    />
   );
 }
