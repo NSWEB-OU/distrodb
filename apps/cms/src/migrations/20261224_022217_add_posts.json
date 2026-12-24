@@ -140,6 +140,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "reset_password_requested_at": {
+          "name": "reset_password_requested_at",
+          "type": "timestamp(3) with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "login_attempts": {
           "name": "login_attempts",
           "type": "numeric",
@@ -223,6 +229,19 @@
           "type": "varchar",
           "primaryKey": false,
           "notNull": true
+        },
+        "prefix": {
+          "name": "prefix",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "''"
+        },
+        "_objectkey": {
+          "name": "_objectkey",
+          "type": "varchar",
+          "primaryKey": false,
+          "notNull": false
         },
         "updated_at": {
           "name": "updated_at",
@@ -2840,6 +2859,6 @@
     "tables": {},
     "columns": {}
   },
-  "id": "5210790f-2a5b-4866-8ce2-d065e1756798",
+  "id": "d33f0468-869f-4e38-8485-44e89d47adf4",
   "prevId": "00000000-0000-0000-0000-000000000000"
 }

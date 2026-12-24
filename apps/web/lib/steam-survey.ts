@@ -82,11 +82,16 @@ const DROP_NEEDLES = [
 ];
 
 function stripTags(value: string): string {
-  return value
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&nbsp;/g, " ")
-    .trim();
+  return (
+    value
+      // The closing bracket is optional, so that an unclosed tag is dropped too.
+      .split(/<[^>]*>?/)
+      .join("")
+      .replace(/&nbsp;/g, " ")
+      // Goes last, so that "&amp;nbsp;" isn't decoded twice.
+      .replace(/&amp;/g, "&")
+      .trim()
+  );
 }
 
 function matchDistro(label: string): (typeof NAME_MATCHERS)[number] | null {

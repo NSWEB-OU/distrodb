@@ -2,7 +2,8 @@ import * as migration_20260815_153039_initial from './20260815_153039_initial'
 import * as migration_20260815_172657_changelog from './20260815_172657_changelog'
 import * as migration_20260908_131049_add_distro_verified from './20260908_131049_add_distro_verified'
 import * as migration_20261223_100308_add_version_checks from './20261223_100308_add_version_checks'
-import * as migration_20261224_005503_add_posts from './20261224_005503_add_posts'
+import * as migration_20261224_010839_payload_3_97 from './20261224_010839_payload_3_97'
+import * as migration_20261224_022217_add_posts from './20261224_022217_add_posts'
 
 export const migrations = [
   {
@@ -26,8 +27,13 @@ export const migrations = [
     name: '20261223_100308_add_version_checks',
   },
   {
-    up: migration_20261224_005503_add_posts.up,
-    down: migration_20261224_005503_add_posts.down,
-    name: '20261224_005503_add_posts',
+    up: migration_20261224_010839_payload_3_97.up,
+    down: migration_20261224_010839_payload_3_97.down,
+    name: '20261224_010839_payload_3_97',
+  },
+  {
+    up: migration_20261224_022217_add_posts.up,
+    down: migration_20261224_022217_add_posts.down,
+    name: '20261224_022217_add_posts',
   },
 ]

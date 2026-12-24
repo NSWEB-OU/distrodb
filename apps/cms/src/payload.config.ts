@@ -32,11 +32,13 @@ if (
   throw new Error('S3_BUCKET is required in production (see PROJECT_CONTEXT.md Asset Structure).')
 }
 
-// Registered even without a bucket (`enabled: false` changes nothing but the
-// import map): otherwise the dev server regenerates admin/importMap.js without
-// the plugin's component, and the production admin UI renders a blank page.
+// Registered even without a bucket, so that the admin import map and the database
+// schema are the same with and without one: `alwaysInsertFields` adds the storage
+// columns of `media` either way, otherwise a migration generated without S3
+// credentials would drop them in production.
 const s3Plugin = s3Storage({
   enabled: Boolean(process.env.S3_BUCKET),
+  alwaysInsertFields: true,
   collections: {
     // disablePayloadAccessControl must be set per-collection, not at the top level.
     media: { disablePayloadAccessControl: true },

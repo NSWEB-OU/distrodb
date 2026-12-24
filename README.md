@@ -16,7 +16,7 @@ This is a pnpm monorepo: `apps/web` (the Next.js site) and `apps/cms` (Payload C
 
 ### Prerequisites
 
-- Node.js 20+
+- Node.js 22.23.5+ (22.x), 24.22.3+ (24.x) or 26.13.1+
 - pnpm (recommended) or npm
 - PostgreSQL (for `apps/cms`) - `docker compose up -d` from `apps/cms` starts one locally
 
