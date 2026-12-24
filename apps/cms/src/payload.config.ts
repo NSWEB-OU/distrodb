@@ -31,28 +31,30 @@ if (
   throw new Error('S3_BUCKET is required in production (see PROJECT_CONTEXT.md Asset Structure).')
 }
 
-const s3Plugin = process.env.S3_BUCKET
-  ? [
-      s3Storage({
-        collections: {
-          // disablePayloadAccessControl must be set per-collection, not at the top level.
-          media: { disablePayloadAccessControl: true },
-        },
-        bucket: process.env.S3_BUCKET,
-        config: {
-          region: process.env.S3_REGION,
-          credentials: {
-            accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
-            secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
-          },
-          // generateURL builds public file URLs from this endpoint, so it must be set
-          // explicitly even for AWS (the SDK's default virtual-hosted endpoint isn't used here).
-          endpoint: process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION}.amazonaws.com`,
-          forcePathStyle: true,
-        },
-      }),
-    ]
-  : []
+// Registered even without a bucket, so that the admin import map and the database
+// schema are the same with and without one: `alwaysInsertFields` adds the storage
+// columns of `media` either way, otherwise a migration generated without S3
+// credentials would drop them in production.
+const s3Plugin = s3Storage({
+  enabled: Boolean(process.env.S3_BUCKET),
+  alwaysInsertFields: true,
+  collections: {
+    // disablePayloadAccessControl must be set per-collection, not at the top level.
+    media: { disablePayloadAccessControl: true },
+  },
+  bucket: process.env.S3_BUCKET || '',
+  config: {
+    region: process.env.S3_REGION,
+    credentials: {
+      accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+    },
+    // generateURL builds public file URLs from this endpoint, so it must be set
+    // explicitly even for AWS (the SDK's default virtual-hosted endpoint isn't used here).
+    endpoint: process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION}.amazonaws.com`,
+    forcePathStyle: true,
+  },
+})
 
 export default buildConfig({
   admin: {
@@ -76,5 +78,5 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
-  plugins: [...s3Plugin],
+  plugins: [s3Plugin],
 })
