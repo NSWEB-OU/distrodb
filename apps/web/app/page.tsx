@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { DistroCatalog } from "@/components/distro-catalog";
 import { DistroFetch } from "@/components/distro-fetch";
@@ -10,6 +11,11 @@ import { getDistroOfTheDay, parseSort, parseView, type CatalogState } from "@/li
 import { getAllDistros } from "@/lib/distros";
 import { parseFilterIds } from "@/lib/filters";
 import { cn } from "@/lib/utils";
+
+// Search, filters and views live in the query string, so they all point here.
+export const metadata: Metadata = {
+  alternates: { canonical: "https://distrodb.xyz" },
+};
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

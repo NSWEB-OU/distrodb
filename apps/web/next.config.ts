@@ -12,6 +12,9 @@ const nextConfig: NextConfig = {
   output: "standalone",
   outputFileTracingRoot: path.resolve(dirname, "../.."),
   transpilePackages: ["@distrodb/types"],
+  // Search Console has been stuck on "Couldn't fetch" for /sitemap.xml, so the
+  // same sitemap is also served under a URL it hasn't seen before.
+  rewrites: async () => [{ source: "/sitemap-pages.xml", destination: "/sitemap.xml" }],
   images: {
     formats: ["image/webp", "image/avif"],
     remotePatterns: mediaHostname ? [{ protocol: "https", hostname: mediaHostname }] : [],
