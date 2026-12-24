@@ -124,6 +124,12 @@ Distro logos and screenshots are Payload uploads (`media` collection, `apps/cms/
 - **Distro of the day:** `components/distro-fetch.tsx`, a neofetch-style card in the header (`lg` and up). `getDistroOfTheDay` rotates daily through the first 12 distros in the CMS order.
 - **Visual style:** a solid amber (`primary`) header over a dark catalog, flat surfaces, square corners. No gradients, glows or pills. Distro families (Debian, Ubuntu, Arch, Fedora, independent, and a neutral gray for the rest) have their own colors: `--family-*` in `globals.css`, applied through `FAMILY_STYLES` in `lib/families.ts`.
 
+## Header and Mobile Menu
+
+- **Links:** the main and legal ones live in `apps/web/lib/navigation.ts`, shared by the desktop navigation (`components/header-nav.tsx`) and the menu.
+- **Mobile menu** (below `lg`): `components/mobile-nav.tsx`, the home page's amber band with the main links over a dark block with the rest. Full screen on phones, a side panel from `sm` up. The current page is marked with `aria-current`.
+- **Stacking:** sheets and dialogs are `z-50`. Bars fixed to the bottom of the page (`compare-bar.tsx`, `privacy-notice.tsx`) stay below that.
+
 ## Distro Page
 
 - **Header:** the home page's band, but in the distro's family color (`FAMILY_STYLES[family].tile`), with the logo (`DistroLogo` with `inverted`), the short description, the main actions and the specs card (`components/distro-specs.tsx`). Values found in the glossary link to it through `components/glossary-badge.tsx`.
