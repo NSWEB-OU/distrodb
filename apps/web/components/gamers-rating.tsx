@@ -1,121 +1,135 @@
 import Link from "next/link";
 import { HugeiconsIcon } from "@hugeicons/react";
-import {
-  GameController01Icon,
-  ArrowUpRight01Icon,
-  ArrowUp01Icon,
-  ArrowDown01Icon,
-} from "@hugeicons/core-free-icons";
-import { getGamersRating } from "@/lib/steam-survey";
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import type { DistroDetail } from "./types/types";
+import { CompareCheckbox } from "./compare-checkbox";
+import { DistroLogo } from "./distro-logo";
+import { Trend } from "./trend";
+import { FAMILY_STYLES } from "@/lib/families";
+import { SURVEY_URL, type GamerDistroShare, type GamersRating } from "@/lib/steam-survey";
+import { cn } from "@/lib/utils";
 
-export async function GamersRating() {
-  const rating = await getGamersRating();
+type GamersRatingTableProps = {
+  rating: GamersRating;
+  distros: DistroDetail[];
+};
 
-  if (!rating || rating.distros.length === 0) return null;
-
+/** Below `md` the change moves under the share. */
+export function GamersRatingTable({ rating, distros }: GamersRatingTableProps) {
+  const bySlug = new Map(distros.map((distro) => [distro.slug, distro]));
   const max = rating.distros[0].share;
 
   return (
-    <section className="border-border rounded-sm border p-5">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center gap-1.5">
-            <HugeiconsIcon
-              icon={GameController01Icon}
-              size="0.875rem"
-              className="text-muted-foreground"
-            />
-            <span className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
-              Gamers
-            </span>
-          </div>
-          <h2 className="text-foreground text-lg font-semibold">Most popular among Linux gamers</h2>
-        </div>
+    <section aria-labelledby="gamers">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 pb-2">
+        <h2 id="gamers" className="text-sm font-bold">
+          Most popular among Linux gamers
+        </h2>
         <a
-          href="https://store.steampowered.com/hwsurvey/Steam-Hardware-Software-Survey-Welcome-to-Steam?platform=linux"
+          href={SURVEY_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-muted-foreground hover:text-foreground group inline-flex shrink-0 items-center gap-1 font-mono text-xs transition-colors"
+          className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex items-center gap-1 text-xs transition-colors outline-none focus-visible:ring-1"
         >
-          Steam · {rating.month}
-          <HugeiconsIcon
-            icon={ArrowUpRight01Icon}
-            size="0.75rem"
-            className="transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-          />
+          Steam, {rating.month}
+          <HugeiconsIcon icon={ArrowUpRight01Icon} size="0.75rem" />
         </a>
       </div>
 
-      <ol className="mt-4 flex flex-col gap-2">
-        {rating.distros.map((distro) => {
-          const row = (
-            <div className="flex items-center gap-3">
-              <span className="text-muted-foreground w-5 shrink-0 text-right font-mono text-xs">
-                {distro.rank}
-              </span>
-              <div className="min-w-0 flex-1">
-                <div className="mb-1 flex items-center justify-between gap-2">
-                  <span className="text-foreground truncate text-sm font-medium">
-                    {distro.name}
-                  </span>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <TrendBadge change={distro.change} />
-                    <span className="text-muted-foreground font-mono text-xs">
-                      {distro.share.toFixed(2)}%
-                    </span>
-                  </div>
-                </div>
-                <div className="bg-muted h-1.5 overflow-hidden rounded-full">
-                  <div
-                    className="h-full rounded-full bg-gradient-to-r from-amber-500 to-orange-500"
-                    style={{ width: `${(distro.share / max) * 100}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-          );
+      <table className="w-full table-fixed text-xs">
+        <caption className="sr-only">Linux distributions by share of Steam users on Linux</caption>
+        <thead className="text-muted-foreground border-border border-b">
+          <tr>
+            <th scope="col" className="w-8 py-2 text-left font-normal">
+              #
+            </th>
+            <th scope="col" className="py-2 pr-4 text-left font-normal">
+              Distro
+            </th>
+            <th scope="col" className="w-16 py-2 text-right font-normal">
+              Share
+            </th>
+            <th scope="col" className="hidden w-20 py-2 text-right font-normal md:table-cell">
+              Change
+            </th>
+            <th scope="col" className="w-20 py-2 pl-4 text-center font-normal">
+              Compare
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rating.distros.map((entry) => {
+            const distro = entry.slug ? bySlug.get(entry.slug) : undefined;
 
-          return (
-            <li key={distro.slug ?? distro.name}>
-              {distro.slug ? (
-                <Link
-                  href={`/distros/${distro.slug}`}
-                  className="hover:bg-muted/50 -mx-2 block rounded-sm px-2 py-1.5 transition-colors"
-                >
-                  {row}
-                </Link>
-              ) : (
-                <div className="-mx-2 px-2 py-1.5">{row}</div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
-
-      <p className="text-muted-foreground mt-4 text-xs">
-        Share of Steam&apos;s Linux users only (not overall usage). Versions of the same distro are
-        combined; trend is the net month-over-month change. Source: Steam Hardware &amp; Software
-        Survey, updated monthly.
-      </p>
+            return (
+              <tr
+                key={entry.slug ?? entry.name}
+                className="border-border hover:bg-muted/50 has-checked:bg-primary/10 border-b transition-colors"
+              >
+                <td className="text-muted-foreground tabular-nums">{entry.rank}</td>
+                <th scope="row" className="p-0 text-left font-normal">
+                  {distro ? (
+                    <Link
+                      href={`/distros/${distro.slug}`}
+                      className="group focus-visible:ring-ring/50 flex items-center gap-3 py-2.5 pr-4 outline-none focus-visible:ring-1"
+                    >
+                      <DistroShare entry={entry} distro={distro} max={max} />
+                    </Link>
+                  ) : (
+                    <div className="flex items-center gap-3 py-2.5 pr-4">
+                      <DistroShare entry={entry} max={max} />
+                    </div>
+                  )}
+                </th>
+                <td className="text-right">
+                  <span className="block text-sm tabular-nums">{entry.share.toFixed(2)}%</span>
+                  <Change entry={entry} className="md:hidden" />
+                </td>
+                <td className="hidden text-right md:table-cell">
+                  <Change entry={entry} />
+                </td>
+                <td className="p-0 pl-4">
+                  {distro && (
+                    <div className="flex justify-center">
+                      <CompareCheckbox slug={distro.slug} name={distro.name} img={distro.img} />
+                    </div>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </section>
   );
 }
 
-function TrendBadge({ change }: { change: number }) {
-  if (change === 0) {
-    return <span className="text-muted-foreground/60 font-mono text-xs">—</span>;
-  }
+type DistroShareProps = {
+  entry: GamerDistroShare;
+  distro?: DistroDetail;
+  max: number;
+};
 
-  const up = change > 0;
-
+function DistroShare({ entry, distro, max }: DistroShareProps) {
   return (
-    <span
-      className={`inline-flex items-center gap-0.5 font-mono text-xs ${
-        up ? "text-emerald-500" : "text-red-500"
-      }`}
-    >
-      <HugeiconsIcon icon={up ? ArrowUp01Icon : ArrowDown01Icon} size="0.75rem" />
-      {Math.abs(change).toFixed(2)}
-    </span>
+    <>
+      <DistroLogo name={entry.name} img={distro?.img} fit={distro?.imgFit} family={entry.family} />
+      <span className="min-w-0 flex-1">
+        <span className="group-hover:text-primary block truncate text-sm font-medium transition-colors">
+          {entry.name}
+        </span>
+        <span aria-hidden className="bg-muted mt-1.5 block h-2">
+          <span
+            className={cn("block h-full", FAMILY_STYLES[entry.family].marker)}
+            style={{ width: `${(entry.share / max) * 100}%` }}
+          />
+        </span>
+      </span>
+    </>
   );
+}
+
+function Change({ entry, className }: { entry: GamerDistroShare; className?: string }) {
+  if (entry.isNew) return <span className={cn("text-primary", className)}>New</span>;
+  return <Trend change={entry.change} digits={2} className={className} />;
 }

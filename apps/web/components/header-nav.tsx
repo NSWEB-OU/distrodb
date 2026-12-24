@@ -29,6 +29,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { FEATURED_COMPARISONS } from "@/lib/comparisons";
 import { cn } from "@/lib/utils";
 import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import {
@@ -45,6 +46,7 @@ import {
   CustomerService01Icon,
   ShieldIcon,
   LegalDocument01Icon,
+  News01Icon,
 } from "@hugeicons/core-free-icons";
 
 type IconType = IconSvgElement;
@@ -56,39 +58,7 @@ const primaryLinks: { title: string; href: string; icon: IconType }[] = [
   { title: "Glossary", href: "/glossary", icon: Book02Icon },
   { title: "Resources", href: "/resources", icon: FolderLibraryIcon },
   { title: "Popularity", href: "/popularity", icon: ChartIncreaseIcon },
-];
-
-const comparisons: { title: string; href: string; description: string }[] = [
-  {
-    title: "Ubuntu vs Fedora",
-    href: "/vs/ubuntu-vs-fedora",
-    description: "Compare the two most popular Linux distributions side by side.",
-  },
-  {
-    title: "Ubuntu vs Debian",
-    href: "/vs/ubuntu-vs-debian",
-    description: "Explore the differences between Ubuntu and its upstream parent, Debian.",
-  },
-  {
-    title: "Ubuntu vs Arch Linux",
-    href: "/vs/ubuntu-vs-arch-linux",
-    description: "Beginner-friendly Ubuntu versus the highly customizable Arch Linux.",
-  },
-  {
-    title: "Ubuntu vs Linux Mint",
-    href: "/vs/ubuntu-vs-linux-mint",
-    description: "Two beginner-focused distros with different desktop philosophies.",
-  },
-  {
-    title: "Ubuntu vs Pop!_OS",
-    href: "/vs/ubuntu-vs-pop-os",
-    description: "Ubuntu versus System76's developer- and gamer-oriented spin.",
-  },
-  {
-    title: "Arch Linux vs Manjaro",
-    href: "/vs/arch-linux-vs-manjaro-linux",
-    description: "Pure Arch versus Manjaro's user-friendly Arch-based experience.",
-  },
+  { title: "Blog", href: "/blog", icon: News01Icon },
 ];
 
 const projectLinks: { title: string; href: string; description: string; icon: IconType }[] = [
@@ -126,7 +96,7 @@ export function HeaderNav() {
   return (
     <div className="flex items-center gap-1">
       {/* Desktop navigation */}
-      <NavigationMenu className="hidden flex-none md:flex">
+      <NavigationMenu className="hidden flex-none lg:flex">
         <NavigationMenuList>
           {primaryLinks.map((link) => (
             <NavigationMenuItem key={link.title}>
@@ -140,7 +110,7 @@ export function HeaderNav() {
             <NavigationMenuTrigger>Comparisons</NavigationMenuTrigger>
             <NavigationMenuContent>
               <ul className="grid w-100 gap-2 md:w-125 md:grid-cols-2 lg:w-150">
-                {comparisons.map((item) => (
+                {FEATURED_COMPARISONS.map((item) => (
                   <ListItem key={item.title} title={item.title} href={item.href}>
                     {item.description}
                   </ListItem>
@@ -201,10 +171,10 @@ export function HeaderNav() {
         </NavigationMenuList>
       </NavigationMenu>
 
-      <Separator orientation="vertical" className="mx-1 hidden md:block" />
+      <Separator orientation="vertical" className="mx-1 hidden lg:block" />
 
       {/* Icon links */}
-      <div className="hidden items-center gap-1 md:flex">
+      <div className="hidden items-center gap-1 lg:flex">
         <Link
           href="https://github.com/NSWEB-OU/distrodb"
           target="_blank"
@@ -218,7 +188,7 @@ export function HeaderNav() {
 
       {/* Mobile navigation */}
       <Sheet>
-        <SheetTrigger className="md:hidden" render={<Button variant="ghost" size="icon-sm" />}>
+        <SheetTrigger className="lg:hidden" render={<Button variant="ghost" size="icon-sm" />}>
           <HugeiconsIcon icon={Menu01Icon} size="1.125rem" />
           <span className="sr-only">Open menu</span>
         </SheetTrigger>
@@ -238,7 +208,7 @@ export function HeaderNav() {
                 <AccordionTrigger>Comparisons</AccordionTrigger>
                 <AccordionPanel>
                   <div className="flex flex-col gap-0.5">
-                    {comparisons.map((item) => (
+                    {FEATURED_COMPARISONS.map((item) => (
                       <MobileLink key={item.title} href={item.href} title={item.title} compact />
                     ))}
                   </div>

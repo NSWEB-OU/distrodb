@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getGlossaryEntriesByCategory } from "@/lib/glossary";
+import { PageBody, PageWithIndex } from "@/components/page-body";
+import { PageHeader } from "@/components/page-header";
+import { Count, Section } from "@/components/section";
 import { getAllDistros } from "@/lib/distros";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { getGlossaryEntriesByCategory } from "@/lib/glossary";
 
 export const metadata: Metadata = {
   title: "Glossary - Linux distro tags explained",
@@ -20,96 +21,93 @@ export const metadata: Metadata = {
   robots: { index: true, follow: true },
 };
 
-export default async function GlossaryPage() {
-  const groups = getGlossaryEntriesByCategory();
-  const allDistros = await getAllDistros();
+type DistroLink = { name: string; slug: string };
 
-  const distrosByTag = new Map<string, { name: string; slug: string }[]>();
-  for (const distro of allDistros) {
-    for (const tag of new Set(distro.tags)) {
-      if (!distrosByTag.has(tag)) distrosByTag.set(tag, []);
-      distrosByTag.get(tag)!.push({ name: distro.name, slug: distro.slug });
+export default async function GlossaryPage() {
+  const groups = getGlossaryEntriesByCategory().filter((group) => group.entries.length > 0);
+
+  const distrosByTag = new Map<string, DistroLink[]>();
+  for (const { name, slug, tags } of await getAllDistros()) {
+    for (const tag of new Set(tags)) {
+      distrosByTag.set(tag, [...(distrosByTag.get(tag) ?? []), { name, slug }]);
     }
   }
 
-  const allEntries = groups.flatMap((g) => g.entries);
+  // Term ids are glossary keys, which GlossaryBadge links to, so categories get a prefix.
+  const categoryId = (category: string) => `category-${category}`;
 
   return (
-    <main className="min-h-screen px-4 py-16">
-      <div className="mx-auto max-w-3xl">
-        {/* Header */}
-        <div className="mt-6 mb-10 space-y-3 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">Glossary</h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-sm">
-            Plain-English explanations of tags, init systems, package managers, display servers,
-            desktop environments, and release models used across DistroDB.
-          </p>
-        </div>
+    <main>
+      <PageHeader
+        title="Glossary"
+        description="Plain-English explanations of the tags, init systems, package managers, display servers, desktop environments and release models used across DistroDB."
+      />
 
-        {/* Quick-navigation */}
-        <nav aria-label="Glossary index" className="mb-10">
-          <p className="text-muted-foreground mb-3 text-xs font-medium tracking-wider uppercase">
-            Jump to
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {allEntries.map(({ tag, label }) => (
-              <Link
-                key={tag}
-                href={`#${tag}`}
-                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-        </nav>
-
-        <Separator className="mb-10" />
-
-        {/* Grouped entries */}
-        <div className="flex flex-col gap-14">
-          {groups.map(({ category, categoryLabel, entries }) => {
-            if (entries.length === 0) return null;
-            return (
-              <section key={category}>
-                <h2 className="mb-6 text-lg font-semibold tracking-tight">{categoryLabel}</h2>
-                <dl className="flex flex-col gap-10">
-                  {entries.map(({ tag, label, description }) => {
-                    const distros = distrosByTag.get(tag) ?? [];
-                    return (
-                      <div key={tag} id={tag} className="scroll-mt-20">
-                        <dt className="mb-1 flex items-center gap-3">
-                          <span className="text-xl font-semibold tracking-tight">{label}</span>
-                          <Badge variant="secondary">{tag}</Badge>
-                        </dt>
-                        <dd className="text-muted-foreground mb-4 text-sm leading-relaxed">
-                          {description}
-                        </dd>
-                        {distros.length > 0 && (
-                          <div className="flex flex-wrap gap-2">
-                            <span className="text-muted-foreground self-center text-xs">
-                              Used by:
-                            </span>
-                            {distros.map((d) => (
-                              <Link
-                                key={d.slug}
-                                href={`/distros/${d.slug}`}
-                                className="text-foreground hover:text-primary text-xs underline underline-offset-2 transition-colors"
-                              >
-                                {d.name}
-                              </Link>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </dl>
-              </section>
-            );
-          })}
-        </div>
-      </div>
+      <PageBody>
+        <PageWithIndex
+          items={groups.map(({ category, categoryLabel, entries }) => ({
+            id: categoryId(category),
+            label: categoryLabel,
+            count: entries.length,
+            children: entries.map(({ tag, label }) => ({ id: tag, label })),
+          }))}
+        >
+          {groups.map(({ category, categoryLabel, entries }) => (
+            <Section
+              key={category}
+              id={categoryId(category)}
+              title={
+                <>
+                  {categoryLabel} <Count value={entries.length} />
+                </>
+              }
+            >
+              <dl className="-mt-4">
+                {entries.map(({ tag, label, description }) => (
+                  <div
+                    key={tag}
+                    id={tag}
+                    className="border-border target:bg-primary/10 grid scroll-mt-4 gap-x-6 gap-y-1 border-b py-4 md:grid-cols-[12rem_minmax(0,1fr)]"
+                  >
+                    <dt className="text-sm font-medium">{label}</dt>
+                    <dd className="min-w-0">
+                      <p className="text-foreground/80 max-w-[75ch] text-sm leading-relaxed text-pretty">
+                        {description}
+                      </p>
+                      <UsedBy distros={distrosByTag.get(tag) ?? []} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Section>
+          ))}
+        </PageWithIndex>
+      </PageBody>
     </main>
+  );
+}
+
+/** Collapsed, since some tags are on dozens of distros. */
+function UsedBy({ distros }: { distros: DistroLink[] }) {
+  if (distros.length === 0) return null;
+
+  return (
+    <details className="mt-2 text-xs">
+      <summary className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 w-fit cursor-pointer transition-colors outline-none focus-visible:ring-1">
+        Used by {distros.length} {distros.length === 1 ? "distro" : "distros"}
+      </summary>
+      <ul className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5">
+        {distros.map(({ name, slug }) => (
+          <li key={slug}>
+            <Link
+              href={`/distros/${slug}`}
+              className="hover:text-primary underline underline-offset-4 transition-colors"
+            >
+              {name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

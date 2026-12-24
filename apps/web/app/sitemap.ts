@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { getPostsOrNone } from "@/lib/blog";
 import { getAllSlugs } from "@/lib/distros";
 
 const BASE_URL = "https://distrodb.xyz";
@@ -14,6 +15,7 @@ const STATIC_ROUTES: {
   { path: "/wizard", changeFrequency: "monthly", priority: 0.6 },
   { path: "/glossary", changeFrequency: "monthly", priority: 0.6 },
   { path: "/popularity", changeFrequency: "weekly", priority: 0.6 },
+  { path: "/blog", changeFrequency: "weekly", priority: 0.7 },
   { path: "/resources", changeFrequency: "monthly", priority: 0.5 },
   { path: "/roadmap", changeFrequency: "monthly", priority: 0.5 },
   { path: "/changelog", changeFrequency: "weekly", priority: 0.5 },
@@ -43,5 +45,16 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...distroEntries];
+  const posts = await getPostsOrNone();
+
+  const postEntries: MetadataRoute.Sitemap = posts
+    .filter((post) => !post.noindex)
+    .map((post) => ({
+      url: `${BASE_URL}/blog/${post.slug}`,
+      lastModified: post.updatedAt,
+      changeFrequency: "monthly",
+      priority: 0.7,
+    }));
+
+  return [...staticEntries, ...distroEntries, ...postEntries];
 }

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { WizardClient } from "./wizard-client";
+import { PageBody } from "@/components/page-body";
+import { PageHeader } from "@/components/page-header";
 import { getAllDistros } from "@/lib/distros";
 
 export const metadata: Metadata = {
@@ -31,17 +33,23 @@ export default async function WizardPage() {
   const distros = await getAllDistros();
 
   return (
-    <main className="flex min-h-screen flex-col items-center px-4 py-16">
-      <div className="mb-10 w-full max-w-2xl space-y-2 text-center">
-        <h1 className="text-3xl font-bold tracking-tight">Distro Wizard</h1>
-        <p className="text-muted-foreground mx-auto max-w-md text-sm">
-          6 questions. Personalized Linux recommendations. No &quot;just use Arch&quot; jokes
-          (probably).
-        </p>
-      </div>
-      <Suspense fallback={null}>
-        <WizardClient distros={distros} />
-      </Suspense>
+    <main>
+      <PageHeader
+        title="Distro wizard"
+        description={
+          <>
+            6 questions. Personalized Linux recommendations. No &quot;just use Arch&quot; jokes
+            (probably).
+          </>
+        }
+      />
+      <PageBody>
+        <div id="wizard" className="scroll-mt-4">
+          <Suspense fallback={null}>
+            <WizardClient distros={distros} />
+          </Suspense>
+        </div>
+      </PageBody>
     </main>
   );
 }

@@ -1,4 +1,5 @@
 import type { DistroDetail } from "@/components/types/types";
+import { isIndependent } from "@/lib/families";
 
 export type FilterId = string;
 
@@ -10,55 +11,20 @@ export type FilterDefinition = {
 
 export type FilterGroup = {
   groupname: string;
-  label?: string;
+  label: string;
   filters: FilterDefinition[];
 };
 
 export const FILTER_GROUPS: FilterGroup[] = [
   {
-    groupname: "featured",
-    filters: [
-      {
-        id: "all-distros",
-        label: "All distros",
-        match: () => true,
-      },
-      {
-        id: "recently-added",
-        label: "Recently added",
-        match: (d) => {
-          const cutoff = new Date();
-          cutoff.setFullYear(cutoff.getFullYear() - 1);
-          return new Date(d.releaseDate ?? 0) >= cutoff;
-        },
-      },
-    ],
-  },
-  {
-    groupname: "experience",
-    label: "By experience",
+    groupname: "use-case",
+    label: "Use case",
     filters: [
       {
         id: "beginner",
-        label: "Beginner",
+        label: "For beginners",
         match: (d) => d.difficulty === "beginner",
       },
-      {
-        id: "intermediate",
-        label: "Intermediate",
-        match: (d) => d.difficulty === "intermediate",
-      },
-      {
-        id: "advanced",
-        label: "Advanced",
-        match: (d) => d.difficulty === "advanced",
-      },
-    ],
-  },
-  {
-    groupname: "use-case",
-    label: "By use case",
-    filters: [
       {
         id: "for-gamers",
         label: "For gamers",
@@ -83,7 +49,7 @@ export const FILTER_GROUPS: FilterGroup[] = [
   },
   {
     groupname: "base",
-    label: "By base",
+    label: "Base",
     filters: [
       {
         id: "arch-based",
@@ -110,35 +76,13 @@ export const FILTER_GROUPS: FilterGroup[] = [
       {
         id: "independent",
         label: "Independent",
-        match: (d) =>
-          d.base === null || d.base === "" || d.base.toLowerCase().includes("independent"),
-      },
-    ],
-  },
-  {
-    groupname: "release-model",
-    label: "By release",
-    filters: [
-      {
-        id: "rolling-release",
-        label: "Rolling release",
-        match: (d) => d.releaseModel === "rolling",
-      },
-      {
-        id: "fixed-release",
-        label: "Fixed release",
-        match: (d) => d.releaseModel === "fixed",
-      },
-      {
-        id: "semi-rolling",
-        label: "Semi-rolling",
-        match: (d) => d.releaseModel === "semi-rolling",
+        match: (d) => isIndependent(d.base),
       },
     ],
   },
   {
     groupname: "desktop-environment",
-    label: "By desktop",
+    label: "Desktop",
     filters: [
       {
         id: "kde-plasma",
@@ -168,23 +112,23 @@ export const FILTER_GROUPS: FilterGroup[] = [
     ],
   },
   {
-    groupname: "package-manager",
-    label: "By package manager",
+    groupname: "release-model",
+    label: "Release model",
     filters: [
       {
-        id: "apt",
-        label: "apt",
-        match: (d) => d.packageManager.toLowerCase().includes("apt"),
+        id: "rolling-release",
+        label: "Rolling release",
+        match: (d) => d.releaseModel === "rolling",
       },
       {
-        id: "pacman",
-        label: "pacman",
-        match: (d) => d.packageManager.toLowerCase().includes("pacman"),
+        id: "fixed-release",
+        label: "Fixed release",
+        match: (d) => d.releaseModel === "fixed",
       },
       {
-        id: "dnf",
-        label: "dnf",
-        match: (d) => d.packageManager.toLowerCase().includes("dnf"),
+        id: "semi-rolling",
+        label: "Semi-rolling",
+        match: (d) => d.releaseModel === "semi-rolling",
       },
     ],
   },
@@ -194,35 +138,61 @@ export const FILTERS_BY_ID = new Map<FilterId, FilterDefinition>(
   FILTER_GROUPS.flatMap((g) => g.filters).map((f) => [f.id, f])
 );
 
+/** Drops unknown and repeated ids, so stale links never produce an empty catalog. */
+export function parseFilterIds(tags: string[]): FilterId[] {
+  return [...new Set(tags)].filter((id) => FILTERS_BY_ID.has(id));
+}
+
+function matchesQuery(distro: DistroDetail, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  return [
+    distro.name,
+    distro.description,
+    distro.base ?? "",
+    distro.packageManager,
+    ...distro.tags,
+    ...distro.desktopEnvironments,
+  ].some((value) => value.toLowerCase().includes(q));
+}
+
+function matchesGroup(distro: DistroDetail, group: FilterGroup, active: Set<FilterId>): boolean {
+  const selected = group.filters.filter((f) => active.has(f.id));
+  return selected.length === 0 || selected.some((f) => f.match(distro));
+}
+
+/** Filters within a group widen the result (OR); separate groups narrow it (AND). */
 export function applyFilters(
   distros: DistroDetail[],
-  activeTags: string[],
+  activeIds: FilterId[],
   query: string
 ): DistroDetail[] {
-  let result = distros;
+  const active = new Set(activeIds);
+  return distros.filter(
+    (d) => matchesQuery(d, query) && FILTER_GROUPS.every((g) => matchesGroup(d, g, active))
+  );
+}
 
-  if (query.trim()) {
-    const q = query.toLowerCase();
-    result = result.filter(
-      (d) =>
-        d.name.toLowerCase().includes(q) ||
-        d.description.toLowerCase().includes(q) ||
-        d.tags.some((t) => t.toLowerCase().includes(q))
-    );
+/**
+ * How many distros each filter would match given the query and the selection in
+ * the other groups. The filter's own group is ignored, since options in it add up.
+ */
+export function getFilterCounts(
+  distros: DistroDetail[],
+  activeIds: FilterId[],
+  query: string
+): Record<FilterId, number> {
+  const active = new Set(activeIds);
+  const found = distros.filter((d) => matchesQuery(d, query));
+  const counts: Record<FilterId, number> = {};
+
+  for (const group of FILTER_GROUPS) {
+    const others = FILTER_GROUPS.filter((g) => g !== group);
+    const candidates = found.filter((d) => others.every((g) => matchesGroup(d, g, active)));
+    for (const filter of group.filters) {
+      counts[filter.id] = candidates.filter((d) => filter.match(d)).length;
+    }
   }
 
-  // "all-distros" is a reset - ignore all other tags when it is present
-  const effectiveTags = activeTags.filter((t) => t !== "all-distros");
-
-  if (effectiveTags.length > 0) {
-    // OR logic: distro matches if it satisfies at least one active tag
-    result = result.filter((d) =>
-      effectiveTags.some((tagId) => {
-        const filter = FILTERS_BY_ID.get(tagId);
-        return filter ? filter.match(d) : false;
-      })
-    );
-  }
-
-  return result;
+  return counts;
 }

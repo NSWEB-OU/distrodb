@@ -1,6 +1,4 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { badgeVariants } from "@/components/ui/badge";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -16,19 +14,17 @@ type GlossaryBadgeProps = {
   glossaryKey?: string;
 };
 
+/** Links to the glossary when the term is there, plain text otherwise. */
 export function GlossaryBadge({ label, glossaryKey }: GlossaryBadgeProps) {
-  const router = useRouter();
   const key = glossaryKey ?? findGlossaryKey(label);
   const entry = key ? GLOSSARY[key] : undefined;
 
-  const handleClick = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (key) router.push(`/glossary#${key}`);
-  };
-
-  if (!entry || !key) {
-    return <span className={cn(badgeVariants({ variant: "secondary" }))}>{label}</span>;
+  if (!entry) {
+    return (
+      <span className={cn(badgeVariants({ variant: "outline" }), "text-foreground/75 h-6")}>
+        {label}
+      </span>
+    );
   }
 
   return (
@@ -36,10 +32,9 @@ export function GlossaryBadge({ label, glossaryKey }: GlossaryBadgeProps) {
       <Tooltip>
         <TooltipTrigger
           render={
-            <button
-              type="button"
-              className={cn(badgeVariants({ variant: "secondary" }), "cursor-pointer")}
-              onClick={handleClick}
+            <Link
+              href={`/glossary#${key}`}
+              className={cn(badgeVariants({ variant: "secondary" }), "hover:text-primary h-6")}
             />
           }
         >

@@ -1,28 +1,27 @@
 import type { Metadata } from "next";
-import { HugeiconsIcon, IconSvgElement } from "@hugeicons/react";
 import {
-  DatabaseIcon,
+  ChartIcon,
   ComputerIcon,
+  DatabaseIcon,
   FilterIcon,
+  Flag01Icon,
+  GithubIcon,
+  GlobalIcon,
+  Idea01Icon,
+  PuzzleIcon,
+  RocketIcon,
+  Shield01Icon,
   SourceCodeIcon,
   StarIcon,
-  RocketIcon,
-  Idea01Icon,
-  ChartIcon,
-  Shield01Icon,
-  GlobalIcon,
   Target01Icon,
-  Flag01Icon,
-  PuzzleIcon,
-  Tick02Icon,
-  Loading01Icon,
-  Clock01Icon,
-  Calendar01Icon,
 } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon, type IconSvgElement } from "@hugeicons/react";
 import type { RoadmapIcon, RoadmapStatus } from "@distrodb/types";
-import { Separator } from "@/components/ui/separator";
-import { Badge } from "@/components/ui/badge";
-import { VacationNotice } from "@/components/vacation-notice";
+import { BreakdownCard } from "@/components/breakdown-card";
+import { PageBody } from "@/components/page-body";
+import { BAND_BUTTON, PageHeader } from "@/components/page-header";
+import { RowList } from "@/components/row-list";
+import { Count, Section } from "@/components/section";
 import { getRoadmapItems } from "@/lib/roadmap";
 
 export const metadata: Metadata = {
@@ -57,141 +56,78 @@ const iconMap: Record<RoadmapIcon, IconSvgElement> = {
   puzzle: PuzzleIcon,
 };
 
-const statusConfig = {
-  done: {
-    label: "Completed",
-    icon: Tick02Icon,
-    badgeClass: "text-emerald-600 dark:text-emerald-400",
-    dotClass: "bg-emerald-500",
-    lineClass: "bg-emerald-500/30",
-  },
-  "in-progress": {
-    label: "In progress",
-    icon: Loading01Icon,
-    badgeClass: "text-blue-600 dark:text-blue-400",
-    dotClass: "bg-blue-500",
-    lineClass: "bg-blue-500/30",
-  },
-  upcoming: {
-    label: "Upcoming",
-    icon: Clock01Icon,
-    badgeClass: "text-muted-foreground",
-    dotClass: "bg-border",
-    lineClass: "bg-border",
-  },
-  planned: {
-    label: "Planned",
-    icon: Calendar01Icon,
-    badgeClass: "text-muted-foreground",
-    dotClass: "bg-border",
-    lineClass: "bg-border",
-  },
-} satisfies Record<
-  RoadmapStatus,
-  {
-    label: string;
-    icon: IconSvgElement;
-    badgeClass: string;
-    dotClass: string;
-    lineClass: string;
-  }
->;
+/** In page order: what is being worked on first, what is finished last. */
+const STATUSES: { status: RoadmapStatus; label: string; marker: string }[] = [
+  { status: "in-progress", label: "In progress", marker: "bg-primary" },
+  { status: "upcoming", label: "Upcoming", marker: "bg-foreground/60" },
+  { status: "planned", label: "Planned", marker: "bg-foreground/25" },
+  { status: "done", label: "Completed", marker: "bg-emerald-500" },
+];
 
 export default async function RoadmapPage() {
-  const roadmapItems = await getRoadmapItems();
-  const completedCount = roadmapItems.filter((i) => i.status === "done").length;
+  const items = await getRoadmapItems();
+  const groups = STATUSES.map((group) => ({
+    ...group,
+    items: items.filter((item) => item.status === group.status),
+  })).filter((group) => group.items.length > 0);
 
   return (
-    <main className="min-h-screen px-4 py-16">
-      <div className="mx-auto max-w-2xl">
-        {/* Header */}
-        <div className="mt-6 mb-10 space-y-4 text-center">
-          <div className="flex items-center justify-center gap-2">
-            <span className="rounded-full bg-emerald-500/10 px-3 py-0.5 text-xs font-medium text-emerald-600 dark:text-emerald-400">
-              {completedCount} of {roadmapItems.length} completed
-            </span>
-            <span className="text-muted-foreground rounded-full border px-3 py-0.5 text-xs font-medium">
-              Updated weekly
-            </span>
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">Roadmap</h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-sm">
-            What we&apos;re building, what&apos;s done, and what&apos;s coming next. DistroDB ships
-            updates on a <span className="text-foreground font-medium">weekly cycle</span> -
-            progress is steady and public.
-          </p>
+    <main>
+      <PageHeader
+        title="Roadmap"
+        description="What we're building, what's done, and what's coming next. DistroDB ships updates on a weekly cycle, and priorities may shift between cycles."
+        aside={
+          groups.length > 0 && (
+            <BreakdownCard
+              id="progress"
+              title="Progress"
+              note={`${items.length} items`}
+              rows={groups.map(({ label, marker, items }) => ({
+                label,
+                marker,
+                value: items.length,
+                display: String(items.length),
+              }))}
+            />
+          )
+        }
+      >
+        <a
+          href="https://github.com/NSWEB-OU/distrodb"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={BAND_BUTTON}
+        >
+          <HugeiconsIcon icon={GithubIcon} />
+          Suggest an idea
+        </a>
+      </PageHeader>
+
+      <PageBody>
+        <div className="flex flex-col gap-10">
+          {groups.map(({ status, label, marker, items }) => (
+            <Section
+              key={status}
+              id={status}
+              title={
+                <>
+                  <span aria-hidden className={`mr-2 inline-block size-2 ${marker}`} />
+                  {label} <Count value={items.length} />
+                </>
+              }
+            >
+              <RowList
+                rows={items.map((item) => ({
+                  icon: iconMap[item.icon],
+                  title: item.title,
+                  description: item.description,
+                  note: item.quarter,
+                }))}
+              />
+            </Section>
+          ))}
         </div>
-
-        <Separator className="mt-10 mb-10" />
-
-        {/* Roadmap list */}
-        <ol className="relative flex flex-col gap-0">
-          {roadmapItems.map((item, index) => {
-            const config = statusConfig[item.status];
-            const isLast = index === roadmapItems.length - 1;
-
-            return (
-              <li key={item.id} className="relative flex gap-5 pb-8 last:pb-0">
-                {/* Timeline spine */}
-                <div className="relative flex flex-col items-center">
-                  <div
-                    className={`mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full border-2 ${
-                      item.status === "done"
-                        ? "border-emerald-500 bg-emerald-500/10"
-                        : item.status === "in-progress"
-                          ? "border-blue-500 bg-blue-500/10"
-                          : "border-border bg-background"
-                    }`}
-                  >
-                    <HugeiconsIcon icon={config.icon} size="0.8rem" className={config.badgeClass} />
-                  </div>
-                  {!isLast && <div className={`mt-1 w-px grow ${config.lineClass}`} />}
-                </div>
-
-                {/* Content */}
-                <div className="min-w-0 flex-1 pb-2">
-                  <div className="border-border flex flex-col gap-3 rounded-sm border p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex items-center gap-2">
-                        <HugeiconsIcon
-                          icon={iconMap[item.icon]}
-                          size="1rem"
-                          className="text-foreground mt-0.5 shrink-0"
-                        />
-                        <span className="text-sm leading-snug font-semibold">{item.title}</span>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        {item.quarter && (
-                          <Badge variant="outline" className="text-muted-foreground text-xs">
-                            {item.quarter}
-                          </Badge>
-                        )}
-                        <span
-                          className={`flex items-center gap-1 text-xs font-medium whitespace-nowrap ${config.badgeClass}`}
-                        >
-                          {config.label}
-                        </span>
-                      </div>
-                    </div>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {item.description}
-                    </p>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        <Separator className="mt-4 mb-10" />
-
-        {/* Footer note */}
-        <p className="text-muted-foreground text-center text-xs leading-relaxed">
-          This roadmap reflects the current priorities of the project. Items may shift between
-          cycles. <span className="text-foreground font-medium">Have a suggestion?</span> Open an
-          issue or pull request on GitHub.
-        </p>
-      </div>
+      </PageBody>
     </main>
   );
 }

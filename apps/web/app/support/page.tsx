@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
+  Coffee01Icon,
   GithubIcon,
   HandHeart,
-  Coffee01Icon,
+  Share08Icon,
   SourceCodeIcon,
   StarIcon,
-  Share08Icon,
 } from "@hugeicons/core-free-icons";
-import { Separator } from "@/components/ui/separator";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PageBody, PageColumns } from "@/components/page-body";
+import { BAND_BUTTON, BAND_BUTTON_SOLID, PageHeader } from "@/components/page-header";
+import { RowList } from "@/components/row-list";
+import { Section } from "@/components/section";
 import { buttonVariants } from "@/components/ui/button-variants";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Support Us",
@@ -29,25 +33,11 @@ export const metadata: Metadata = {
 
 const ways = [
   {
-    icon: Coffee01Icon,
-    title: "Buy us a coffee",
-    description: "A small donation helps cover hosting, domain, and development time.",
-    ctas: [
-      {
-        label: "Buy Me a Coffee",
-        href: "https://buymeacoffee.com/nsweb",
-        external: true,
-      },
-    ],
-  },
-  {
     icon: SourceCodeIcon,
     title: "Contribute code",
     description:
       "Found a bug? Have a feature idea? The codebase is open on GitHub - pull requests are always welcome.",
-    ctas: [
-      { label: "View repository", href: "https://github.com/NSWEB-OU/distrodb", external: true },
-    ],
+    ctas: [{ label: "View repository", href: "https://github.com/NSWEB-OU/distrodb" }],
   },
   {
     icon: HandHeart,
@@ -58,12 +48,10 @@ const ways = [
       {
         label: "Add a distro",
         href: "https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml",
-        external: true,
       },
       {
         label: "Fix distro data",
         href: "https://github.com/NSWEB-OU/distrodb/issues/new?template=data-correction.yml",
-        external: true,
       },
     ],
   },
@@ -72,9 +60,7 @@ const ways = [
     title: "Star the repo",
     description:
       "Starring the GitHub repository helps others discover the project and motivates continued development.",
-    ctas: [
-      { label: "Star on GitHub", href: "https://github.com/NSWEB-OU/distrodb", external: true },
-    ],
+    ctas: [{ label: "Star on GitHub", href: "https://github.com/NSWEB-OU/distrodb" }],
   },
   {
     icon: Share08Icon,
@@ -87,70 +73,74 @@ const ways = [
 
 export default function SupportPage() {
   return (
-    <main className="min-h-screen px-4 py-16">
-      <div className="mx-auto max-w-2xl">
-        {/* Header */}
-        <div className="mt-6 mb-10 space-y-3 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">Support DistroDB</h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-sm">
-            DistroDB is free and open-source. If it&apos;s been useful to you, here are a few ways
-            to help it keep going.
-          </p>
-        </div>
+    <main>
+      <PageHeader
+        title="Support DistroDB"
+        description="DistroDB is free and open-source. If it's been useful to you, here are a few ways to help it keep going."
+      >
+        <a
+          href="https://buymeacoffee.com/nsweb"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(BAND_BUTTON_SOLID, "text-primary")}
+        >
+          <HugeiconsIcon icon={Coffee01Icon} />
+          Buy us a coffee
+        </a>
+        <a
+          href="https://github.com/NSWEB-OU/distrodb"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={BAND_BUTTON}
+        >
+          <HugeiconsIcon icon={GithubIcon} />
+          GitHub
+        </a>
+      </PageHeader>
 
-        {/* Ways to support */}
-        <div className="mb-10 flex flex-col gap-3">
-          {ways.map(({ icon, title, description, ctas }) => (
-            <div key={title} className="border-border flex flex-col gap-3 rounded-sm border p-5">
-              <div className="flex items-center gap-2 text-sm font-medium">
-                <HugeiconsIcon icon={icon} size="1rem" />
-                {title}
-              </div>
-              <p className="text-muted-foreground text-xs leading-relaxed">{description}</p>
-              {ctas.length > 0 && (
-                <div className="flex flex-wrap gap-2">
-                  {ctas.map((cta) => (
-                    <Link
-                      key={cta.href}
+      <PageBody>
+        <PageColumns
+          aside={
+            <>
+              <Section id="donations" title="Where donations go">
+                <p className="text-foreground/80 text-xs leading-relaxed">
+                  A small donation helps cover hosting, domain, and development time.
+                </p>
+              </Section>
+              <Section id="partners" title="Something else?">
+                <p className="text-foreground/80 text-xs leading-relaxed">
+                  Have a different way you&apos;d like to contribute or partner with us?{" "}
+                  <Link href="/contact" className="text-foreground underline underline-offset-4">
+                    Get in touch
+                  </Link>
+                  .
+                </p>
+              </Section>
+            </>
+          }
+        >
+          <Section id="ways" title="Other ways to help">
+            <RowList
+              rows={ways.map(({ ctas, ...way }) => ({
+                ...way,
+                actions:
+                  ctas.length > 0 &&
+                  ctas.map((cta) => (
+                    <a
+                      key={cta.label}
                       href={cta.href}
-                      {...(cta.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                      className={buttonVariants({
-                        variant: "outline",
-                        size: "sm",
-                      })}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={buttonVariants({ variant: "outline", size: "sm" })}
                     >
                       {cta.label}
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-        </div>
-
-        <Separator className="mb-10" />
-
-        {/* Footer note */}
-        <section className="flex flex-col items-center gap-4 text-center">
-          <p className="text-muted-foreground max-w-sm text-sm">
-            Have a different way you&apos;d like to contribute or partner with us?
-          </p>
-          <div className="flex items-center gap-3">
-            <Link
-              href="https://github.com/NSWEB-OU/distrodb"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              <HugeiconsIcon icon={GithubIcon} size="1rem" />
-              GitHub
-            </Link>
-            <Link href="/contact" className={buttonVariants({ size: "sm" })}>
-              Get in touch
-            </Link>
-          </div>
-        </section>
-      </div>
+                    </a>
+                  )),
+              }))}
+            />
+          </Section>
+        </PageColumns>
+      </PageBody>
     </main>
   );
 }

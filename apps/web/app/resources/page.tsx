@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
-import { getResourcesByCategory } from "@/lib/resources";
-import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { PageBody, PageWithIndex } from "@/components/page-body";
+import { PageHeader } from "@/components/page-header";
+import { Count, Section } from "@/components/section";
+import { getResourcesByCategory, type Resource } from "@/lib/resources";
 
 export const metadata: Metadata = {
   title: "Linux Resources - Best Tools, Wikis & Communities for Linux Users",
@@ -37,108 +38,81 @@ export default function ResourcesPage() {
   const groups = getResourcesByCategory();
 
   return (
-    <main className="min-h-screen px-4 py-16">
-      <div className="mx-auto max-w-3xl">
-        {/* Header */}
-        <div className="mt-6 mb-10 space-y-3 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">
-            The Best Linux Resources: Tools, Wikis &amp; Communities
-          </h1>
-          <p className="text-muted-foreground mx-auto max-w-lg text-sm">
-            A curated hub for every Linux user - from beginner-friendly communities and distro
-            choosers to the Arch Wiki, learning sites, and essential tools.
-          </p>
-        </div>
+    <main>
+      <PageHeader
+        title="The best Linux resources"
+        description="Tools, wikis and communities for every Linux user, from distro choosers and beginner-friendly forums to the Arch Wiki."
+      />
 
-        {/* Quick-navigation */}
-        <nav aria-label="Resources index" className="mb-10">
-          <p className="text-muted-foreground mb-3 text-xs font-medium tracking-wider uppercase">
-            Jump to
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {groups.map(({ category, categoryLabel }) => (
-              <Link
-                key={category}
-                href={`#${category}`}
-                className="text-muted-foreground hover:text-foreground text-sm transition-colors"
-              >
-                {categoryLabel}
-              </Link>
-            ))}
-          </div>
-        </nav>
-
-        <Separator className="mb-10" />
-
-        {/* Grouped entries */}
-        <div className="flex flex-col gap-14">
+      <PageBody>
+        <PageWithIndex
+          items={groups.map(({ category, categoryLabel, entries }) => ({
+            id: category,
+            label: categoryLabel,
+            count: entries.length,
+          }))}
+        >
           {groups.map(({ category, categoryLabel, entries }) => (
-            <section key={category} id={category} className="scroll-mt-20">
-              <h2 className="mb-6 text-lg font-semibold tracking-tight">{categoryLabel}</h2>
-              <ul className="flex flex-col gap-6">
-                {entries.map(({ name, url, description, internal, recommended }) => {
-                  const hostname = internal ? null : new URL(url).hostname.replace(/^www\./, "");
-                  return (
-                    <li key={url} className="flex flex-col gap-1">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <Link
-                          href={url}
-                          {...(!internal && { target: "_blank", rel: "noopener noreferrer" })}
-                          className="text-foreground hover:text-primary inline-flex items-center gap-1 font-medium underline underline-offset-2 transition-colors"
-                        >
-                          {name}
-                          {!internal && (
-                            <HugeiconsIcon
-                              icon={ArrowUpRight01Icon}
-                              size="0.75rem"
-                              className="shrink-0 opacity-60"
-                            />
-                          )}
-                        </Link>
-                        {hostname && (
-                          <span className="text-muted-foreground text-xs">{hostname}</span>
-                        )}
-                        {recommended && (
-                          <Badge
-                            variant="outline"
-                            className="border-amber-500/40 bg-amber-500/10 px-1.5 py-0 text-[10px] text-amber-600 dark:text-amber-400"
-                          >
-                            Recommended
-                          </Badge>
-                        )}
-                      </div>
-                      <p className="text-muted-foreground text-sm leading-relaxed">{description}</p>
-                    </li>
-                  );
-                })}
+            <Section
+              key={category}
+              id={category}
+              title={
+                <>
+                  {categoryLabel} <Count value={entries.length} />
+                </>
+              }
+            >
+              <ul className="-mt-4">
+                {entries.map((resource) => (
+                  <ResourceRow key={resource.url} resource={resource} />
+                ))}
               </ul>
-            </section>
+            </Section>
           ))}
-        </div>
 
-        <Separator className="mt-14 mb-8" />
-
-        <p className="text-muted-foreground text-center text-xs">
-          Missing a resource?{" "}
-          <Link
-            href="/contact"
-            className="text-foreground underline underline-offset-2 transition-colors hover:opacity-75"
-          >
-            Let us know
-          </Link>
-          .
-        </p>
-        <p className="text-muted-foreground mt-2 text-center text-xs">
-          Want to contribute?{" "}
-          <Link
-            href="https://github.com/NSWEB-OU/distrodb"
-            className="text-foreground underline underline-offset-2 transition-colors hover:opacity-75"
-          >
-            Open an issue or PR on GitHub
-          </Link>
-          .
-        </p>
-      </div>
+          <p className="text-muted-foreground text-xs leading-relaxed">
+            Missing a resource?{" "}
+            <Link href="/contact" className="text-foreground underline underline-offset-4">
+              Let us know
+            </Link>{" "}
+            or{" "}
+            <a
+              href="https://github.com/NSWEB-OU/distrodb"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-foreground underline underline-offset-4"
+            >
+              open an issue or PR on GitHub
+            </a>
+            .
+          </p>
+        </PageWithIndex>
+      </PageBody>
     </main>
+  );
+}
+
+function ResourceRow({ resource }: { resource: Resource }) {
+  const { name, url, description, internal, recommended } = resource;
+  const source = internal ? "On DistroDB" : new URL(url).hostname.replace(/^www\./, "");
+
+  return (
+    <li className="border-border hover:bg-muted/50 relative grid gap-x-6 gap-y-1 border-b py-3 transition-colors md:grid-cols-[16rem_minmax(0,1fr)_6rem]">
+      <div className="min-w-0">
+        <Link
+          href={url}
+          {...(!internal && { target: "_blank", rel: "noopener noreferrer" })}
+          className="hover:text-primary focus-visible:after:ring-ring/50 inline-flex items-center gap-1 text-sm font-medium transition-colors outline-none after:absolute after:inset-0 focus-visible:after:ring-1"
+        >
+          {name}
+          {!internal && <HugeiconsIcon icon={ArrowUpRight01Icon} size="0.75rem" />}
+        </Link>
+        <p className="text-muted-foreground truncate text-xs">{source}</p>
+      </div>
+      <p className="text-foreground/80 max-w-[75ch] text-xs leading-relaxed text-pretty">
+        {description}
+      </p>
+      {recommended && <p className="text-primary text-xs md:text-right">Recommended</p>}
+    </li>
   );
 }

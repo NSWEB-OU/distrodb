@@ -1,16 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { HugeiconsIcon } from "@hugeicons/react";
 import {
-  GithubIcon,
-  Search01Icon,
-  FilterIcon,
   ComputerIcon,
   DatabaseIcon,
+  FilterIcon,
   GitCompareIcon,
+  GithubIcon,
+  Search01Icon,
 } from "@hugeicons/core-free-icons";
-import { Separator } from "@/components/ui/separator";
-import { buttonVariants } from "@/components/ui/button-variants";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { BulletList } from "@/components/bullet-list";
+import { PageBody, PageColumns } from "@/components/page-body";
+import { BAND_BUTTON, BAND_BUTTON_SOLID, PageHeader } from "@/components/page-header";
+import { RowList } from "@/components/row-list";
+import { Section } from "@/components/section";
+import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "About",
@@ -61,118 +65,85 @@ const features = [
   },
 ];
 
+const STACK = [
+  "Next.js 16 (App Router)",
+  "TypeScript",
+  "Tailwind CSS 4",
+  "shadcn/ui",
+  "@base-ui/react",
+  "Hugeicons",
+];
+
 export default function AboutPage() {
   return (
-    <main className="min-h-screen px-4 py-16">
-      <div className="mx-auto max-w-2xl">
-        {/* Header */}
-        <div className="mt-6 mb-10 space-y-3 text-center">
-          <h1 className="text-3xl font-bold tracking-tight">About DistroDB</h1>
-          <p className="text-muted-foreground mx-auto max-w-md text-sm">
-            A modern, open alternative to DistroWatch - built for people who care about design,
-            speed, and finding the right Linux distro.
-          </p>
-        </div>
+    <main>
+      <PageHeader
+        title="About DistroDB"
+        description="A modern, open alternative to DistroWatch - built for people who care about design, speed, and finding the right Linux distro."
+      >
+        <a
+          href="https://github.com/NSWEB-OU/distrodb"
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn(BAND_BUTTON_SOLID, "text-primary")}
+        >
+          <HugeiconsIcon icon={GithubIcon} />
+          Contribute on GitHub
+        </a>
+        <Link href="/contact" className={BAND_BUTTON}>
+          Contact us
+        </Link>
+      </PageHeader>
 
-        {/* Mission */}
-        <section className="text-muted-foreground mb-10 space-y-3 text-sm leading-relaxed">
-          <p>
-            <span className="text-foreground font-medium">DistroDB</span> was created out of
-            frustration with the dated UX of existing Linux distribution indexes. The goal is
-            simple: make it fast and pleasant to discover, compare, and choose a Linux distribution
-            - whether you&apos;re a first-time user or a seasoned sysadmin.
-          </p>
-          <p>
-            Every distro page aggregates the key facts you actually need - package manager, init
-            system, release model, desktop environments, architecture support, and more - without
-            the noise. Screenshots are curated to reflect what a real desktop looks like, not
-            marketing materials.
-          </p>
-          <p>
-            The project is fully open-source. Contributions to the distro dataset, UI, and feature
-            set are welcome.
-          </p>
-        </section>
+      <PageBody>
+        <PageColumns
+          aside={
+            <>
+              <Section id="stack" title="Built with">
+                <BulletList items={STACK} className="gap-2 text-xs" />
+              </Section>
+              <Section id="maker" title="Built by">
+                <p className="text-xs leading-relaxed">
+                  <a
+                    href="https://nsweb.dev"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="underline underline-offset-4"
+                  >
+                    NSWEB OÜ
+                  </a>{" "}
+                  <span className="text-muted-foreground">(Reg. 17522369)</span>
+                </p>
+              </Section>
+            </>
+          }
+        >
+          <Section id="why" title="Why it exists">
+            <div className="text-foreground/80 flex max-w-[75ch] flex-col gap-3 text-sm leading-relaxed text-pretty">
+              <p>
+                DistroDB was created out of frustration with the dated UX of existing Linux
+                distribution indexes. The goal is simple: make it fast and pleasant to discover,
+                compare, and choose a Linux distribution - whether you&apos;re a first-time user or
+                a seasoned sysadmin.
+              </p>
+              <p>
+                Every distro page aggregates the key facts you actually need - package manager, init
+                system, release model, desktop environments, architecture support, and more -
+                without the noise. Screenshots are curated to reflect what a real desktop looks
+                like, not marketing materials.
+              </p>
+              <p>
+                The project is fully open-source. Contributions to the distro dataset, UI, and
+                feature set are welcome.
+              </p>
+            </div>
+          </Section>
 
-        <Separator className="mb-10" />
-
-        {/* Features */}
-        <section className="mb-10">
-          <h2 className="mb-6 text-lg font-semibold">What DistroDB offers</h2>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {features.map(({ icon, title, description }) => (
-              <div
-                key={title}
-                className="border-border flex flex-col gap-1.5 rounded-sm border p-4"
-              >
-                <div className="flex items-center gap-2 text-sm font-medium">
-                  <HugeiconsIcon icon={icon} size="1rem" />
-                  {title}
-                </div>
-                <p className="text-muted-foreground text-xs">{description}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <Separator className="mb-10" />
-
-        {/* Tech stack */}
-        <section className="mb-10 text-sm">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold">Built with</h2>
-            <span className="text-muted-foreground text-xs">
-              by{" "}
-              <Link
-                href="https://nsweb.dev"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-foreground underline-offset-4 transition-colors hover:underline"
-              >
-                NSWEB OÜ (Reg. 17522369)
-              </Link>
-            </span>
-          </div>
-          <ul className="text-muted-foreground grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-3">
-            {[
-              "Next.js 16 (App Router)",
-              "TypeScript",
-              "Tailwind CSS 4",
-              "shadcn/ui",
-              "@base-ui/react",
-              "Hugeicons",
-            ].map((item) => (
-              <li key={item} className="flex items-center gap-1.5">
-                <span className="bg-muted-foreground/50 size-1 shrink-0 rounded-full" />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <Separator className="mb-10" />
-
-        {/* CTA */}
-        <section className="flex flex-col items-center gap-4 text-center">
-          <p className="text-muted-foreground max-w-sm text-sm">
-            Want to contribute data, report a bug, or suggest a feature?
-          </p>
-          <div className="flex items-center gap-3">
-            <Link
-              href="https://github.com/NSWEB-OU/distrodb"
-              target="_blank"
-              rel="noopener noreferrer"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              <HugeiconsIcon icon={GithubIcon} size="1rem" />
-              GitHub
-            </Link>
-            <Link href="/contact" className={buttonVariants({ size: "sm" })}>
-              Contact us
-            </Link>
-          </div>
-        </section>
-      </div>
+          <Section id="features" title="What DistroDB offers">
+            <RowList rows={features} />
+          </Section>
+        </PageColumns>
+      </PageBody>
     </main>
   );
 }

@@ -62,9 +62,9 @@ export function ContactForm() {
 
   if (status === "success") {
     return (
-      <div className="flex flex-col items-center gap-4 py-12 text-center">
-        <p className="text-base font-medium">Message sent!</p>
-        <p className="text-muted-foreground max-w-sm text-sm">
+      <div role="status" className="border-border flex flex-col items-start gap-3 border p-4">
+        <p className="text-sm font-bold">Message sent!</p>
+        <p className="text-foreground/80 text-sm leading-relaxed">
           Thanks for reaching out. We&apos;ll get back to you as soon as possible.
         </p>
         <Button variant="outline" size="sm" onClick={reset}>
@@ -141,7 +141,11 @@ export function ContactForm() {
         <p className="text-muted-foreground text-right text-xs">{message.length}/3000</p>
       </div>
 
-      {status === "error" && <p className="text-destructive text-sm">{errorMsg}</p>}
+      {status === "error" && (
+        <p role="alert" className="text-destructive text-sm">
+          {errorMsg}
+        </p>
+      )}
 
       <Button
         type="submit"
@@ -152,7 +156,8 @@ export function ContactForm() {
           !subject.trim() ||
           !message.trim()
         }
-        className="self-end"
+        size="lg"
+        className="px-4 sm:self-start"
       >
         {status === "submitting" ? "Sending…" : "Send message"}
       </Button>
