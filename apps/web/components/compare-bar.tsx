@@ -29,7 +29,7 @@ export function CompareBar() {
       ].join(" ")}
     >
       <div className="mx-auto max-w-4xl px-4 pb-4">
-        <div className="bg-card border-border flex flex-col gap-2 rounded-xl border px-4 py-3 shadow-2xl shadow-black/40 backdrop-blur-sm sm:flex-row sm:items-center sm:gap-3">
+        <div className="bg-card border-border flex flex-col gap-2 border px-4 py-3 sm:flex-row sm:items-center sm:gap-3">
           {/* Slots + VS */}
           <div className="flex min-w-0 flex-1 items-center gap-2">
             {[0, 1].map((i) => {
@@ -41,17 +41,17 @@ export function CompareBar() {
                       VS
                     </span>
                   )}
-                  <div className="bg-muted/50 flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2">
+                  <div className="bg-muted/50 flex min-w-0 flex-1 items-center gap-2 px-3 py-2">
                     {entry ? (
                       <>
                         {entry.img && (
-                          <div className="relative h-5 w-8 shrink-0 overflow-hidden rounded-sm">
+                          <div className="relative size-6 shrink-0 overflow-hidden">
                             <Image
                               src={entry.img}
                               alt={entry.name}
                               fill
                               className="object-cover"
-                              sizes="32px"
+                              sizes="48px"
                             />
                           </div>
                         )}

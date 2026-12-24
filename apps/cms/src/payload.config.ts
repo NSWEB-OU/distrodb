@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { Distros } from './collections/Distros'
 import { Roadmap } from './collections/Roadmap'
 import { Changelog } from './collections/Changelog'
+import { Posts } from './collections/Posts'
 import { VersionChecks } from './collections/VersionChecks'
 import { migrations } from './migrations'
 
@@ -63,7 +64,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Distros, Roadmap, Changelog, VersionChecks],
+  collections: [Users, Media, Distros, Roadmap, Changelog, Posts, VersionChecks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {

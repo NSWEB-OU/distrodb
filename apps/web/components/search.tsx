@@ -1,9 +1,8 @@
 "use client";
 
-import { Field, FieldDescription } from "./ui/field";
-import { ButtonGroup } from "./ui/button-group";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Search01Icon } from "@hugeicons/core-free-icons";
 import { Input } from "./ui/input";
-import { Button } from "./ui/button";
 import { Kbd, KbdGroup } from "./ui/kbd";
 import { useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -14,13 +13,21 @@ const Search = () => {
   const platform = usePlatform();
   const router = useRouter();
   const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const [value, setValue] = useState(searchParams.get("q") ?? "");
+  const urlQuery = useSearchParams().get("q") ?? "";
+  const [value, setValue] = useState(urlQuery);
+  const [seenQuery, setSeenQuery] = useState(urlQuery);
+  const [submittedQuery, setSubmittedQuery] = useState(urlQuery);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  useEffect(() => {
-    setValue(searchParams.get("q") ?? "");
-  }, [searchParams]);
+  // Follow outside changes to the URL ("Clear all", back button), but don't let
+  // this input's own update coming back overwrite what has been typed since.
+  if (urlQuery !== seenQuery) {
+    setSeenQuery(urlQuery);
+    if (urlQuery !== submittedQuery) {
+      setSubmittedQuery(urlQuery);
+      setValue(urlQuery);
+    }
+  }
 
   useEffect(() => {
     if (window.matchMedia("(pointer: coarse)").matches) return;
@@ -34,8 +41,12 @@ const Search = () => {
     return () => document.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const updateUrl = (q: string) => {
-    const params = new URLSearchParams(searchParams.toString());
+  const updateUrl = (input: string) => {
+    const q = input.trim();
+    setSubmittedQuery(q);
+    // Read at call time: a filter may have been toggled during the debounce.
+    const params = new URLSearchParams(window.location.search);
+    params.delete("show");
     if (q) {
       params.set("q", q);
     } else {
@@ -58,29 +69,26 @@ const Search = () => {
   };
 
   return (
-    <form onSubmit={handleSubmit}>
-      <Field>
-        <ButtonGroup>
-          <div className="relative w-full">
-            <Input
-              ref={inputRef}
-              className="h-2 p-6"
-              id="input-button-group"
-              placeholder="Type name or a tag"
-              value={value}
-              onChange={handleChange}
-            />
-            <KbdGroup className="absolute top-4 right-4 hidden md:flex">
-              <Kbd>{platform === "mac" ? "⌘" : "Ctrl"}</Kbd>
-              <Kbd>K</Kbd>
-            </KbdGroup>
-          </div>
-          <Button type="submit" variant="outline" size="lg" className="cursor-pointer p-6">
-            Search
-          </Button>
-        </ButtonGroup>
-        <FieldDescription>Search for Linux distributions by name or tags.</FieldDescription>
-      </Field>
+    <form role="search" onSubmit={handleSubmit} className="relative">
+      <HugeiconsIcon
+        icon={Search01Icon}
+        size="1rem"
+        className="text-muted-foreground pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2"
+      />
+      <Input
+        ref={inputRef}
+        type="search"
+        enterKeyHint="search"
+        aria-label="Search distros"
+        className="h-11 pr-4 pl-10 md:pr-20 md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        placeholder="Name, desktop or packages"
+        value={value}
+        onChange={handleChange}
+      />
+      <KbdGroup className="pointer-events-none absolute top-1/2 right-3 hidden -translate-y-1/2 md:flex">
+        <Kbd>{platform === "mac" ? "⌘" : "Ctrl"}</Kbd>
+        <Kbd>K</Kbd>
+      </KbdGroup>
     </form>
   );
 };

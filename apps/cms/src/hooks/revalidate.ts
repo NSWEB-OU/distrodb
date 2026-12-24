@@ -17,8 +17,9 @@ function triggerRevalidate(tag: string): void {
 }
 
 export function revalidateAfterChange(tag: string): CollectionAfterChangeHook {
-  return ({ doc }) => {
-    triggerRevalidate(tag)
+  return ({ doc, req }) => {
+    // The admin UI autosaves drafts every few seconds, which doesn't change the site.
+    if (req.query?.draft !== 'true') triggerRevalidate(tag)
     return doc
   }
 }

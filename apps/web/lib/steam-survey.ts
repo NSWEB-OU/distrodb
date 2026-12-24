@@ -1,16 +1,21 @@
+import type { DistroDetail } from "@/components/types/types";
 import { getAllDistros } from "@/lib/distros";
+import { getDistroFamily, type DistroFamily } from "@/lib/families";
 
-const SURVEY_URL =
+export const SURVEY_URL =
   "https://store.steampowered.com/hwsurvey/Steam-Hardware-Software-Survey-Welcome-to-Steam?platform=linux";
 
 export interface GamerDistroShare {
   /** DistroDB slug, or null when no distro page exists (e.g. SteamOS). */
   slug: string | null;
   name: string;
+  family: DistroFamily;
   /** Aggregated share (%) among Steam Linux users. */
   share: number;
   /** Net month-over-month change in share (percentage points). */
   change: number;
+  /** Missing from last month's survey, where it was counted as "Other". */
+  isNew: boolean;
   rank: number;
 }
 
@@ -22,8 +27,9 @@ export interface GamersRating {
 }
 
 // Ordered most-specific-first; the first substring match wins.
-const NAME_MATCHERS: { needle: string; slug: string | null; name: string }[] = [
-  { needle: "steamos", slug: null, name: "SteamOS" },
+// `base` is for distros without a page, the others have it in the CMS.
+const NAME_MATCHERS: { needle: string; slug: string | null; name: string; base?: string }[] = [
+  { needle: "steamos", slug: null, name: "SteamOS", base: "Arch" },
   { needle: "cachyos", slug: "cachyos", name: "CachyOS" },
   { needle: "bazzite", slug: "bazzite", name: "Bazzite" },
   { needle: "nobara", slug: "nobara-project", name: "Nobara" },
@@ -88,16 +94,16 @@ function stripTags(value: string): string {
   );
 }
 
-function matchDistro(label: string): { slug: string | null; name: string } | null {
+function matchDistro(label: string): (typeof NAME_MATCHERS)[number] | null {
   const lower = label.toLowerCase();
   if (DROP_NEEDLES.some((needle) => lower.includes(needle))) return null;
   for (const matcher of NAME_MATCHERS) {
-    if (lower.includes(matcher.needle)) return { slug: matcher.slug, name: matcher.name };
+    if (lower.includes(matcher.needle)) return matcher;
   }
   return null;
 }
 
-function parseSurvey(html: string, nameBySlug: Map<string, string>): GamersRating | null {
+function parseSurvey(html: string, distrosBySlug: Map<string, DistroDetail>): GamersRating | null {
   const monthMatch = html.match(/Survey:\s*([^<]+?)\s*<\/h1>/i);
   const month = monthMatch ? monthMatch[1].trim() : "";
 
@@ -109,10 +115,7 @@ function parseSurvey(html: string, nameBySlug: Map<string, string>): GamersRatin
   const rowRe =
     /stats_col_mid data_row">\s*<nobr>(.*?)<\/nobr>\s*<\/div>\s*<div class="stats_col_right data_row">(.*?)<\/div>\s*<div class="stats_col_right2 data_row">(.*?)<\/div>/gs;
 
-  const totals = new Map<
-    string,
-    { slug: string | null; name: string; share: number; change: number }
-  >();
+  const totals = new Map<string, Omit<GamerDistroShare, "rank">>();
 
   let row: RegExpExecArray | null;
   while ((row = rowRe.exec(block)) !== null) {
@@ -127,14 +130,19 @@ function parseSurvey(html: string, nameBySlug: Map<string, string>): GamersRatin
     if (!mapped) continue;
 
     const key = mapped.slug ?? `_${mapped.name}`;
-    const name = mapped.slug ? (nameBySlug.get(mapped.slug) ?? mapped.name) : mapped.name;
+    // A row that wasn't listed last month has its whole share as the change.
+    const isNew = change === share;
 
     const existing = totals.get(key);
     if (existing) {
       existing.share += share;
       existing.change += change;
+      existing.isNew &&= isNew;
     } else {
-      totals.set(key, { slug: mapped.slug, name, share, change });
+      const distro = mapped.slug ? distrosBySlug.get(mapped.slug) : undefined;
+      const name = distro?.name ?? mapped.name;
+      const family = getDistroFamily({ name, base: distro?.base ?? mapped.base ?? null });
+      totals.set(key, { slug: mapped.slug, name, family, share, change, isNew });
     }
   }
 
@@ -143,8 +151,7 @@ function parseSurvey(html: string, nameBySlug: Map<string, string>): GamersRatin
   const distros: GamerDistroShare[] = [...totals.values()]
     .sort((a, b) => b.share - a.share)
     .map((distro, index) => ({
-      slug: distro.slug,
-      name: distro.name,
+      ...distro,
       share: Math.round(distro.share * 100) / 100,
       change: Math.round(distro.change * 100) / 100,
       rank: index + 1,
@@ -163,9 +170,24 @@ export async function getGamersRating(): Promise<GamersRating | null> {
       getAllDistros(),
     ]);
     if (!res.ok) return null;
-    const nameBySlug = new Map(distros.map((d) => [d.slug, d.name]));
-    return parseSurvey(await res.text(), nameBySlug);
+    return parseSurvey(await res.text(), new Map(distros.map((d) => [d.slug, d])));
   } catch {
     return null;
   }
+}
+
+/** Shares summed by distro family, largest first. `unlisted` is what the rating leaves out. */
+export function getFamilyShares(distros: GamerDistroShare[]): {
+  families: { family: DistroFamily; share: number }[];
+  unlisted: number;
+} {
+  const totals = new Map<DistroFamily, number>();
+  for (const { family, share } of distros) {
+    totals.set(family, (totals.get(family) ?? 0) + share);
+  }
+  const families = [...totals]
+    .map(([family, share]) => ({ family, share }))
+    .sort((a, b) => b.share - a.share);
+  const listed = families.reduce((sum, { share }) => sum + share, 0);
+  return { families, unlisted: Math.max(0, 100 - listed) };
 }

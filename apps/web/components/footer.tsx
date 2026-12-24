@@ -9,6 +9,7 @@ const explore = [
   { title: "Distro Wizard", href: "/wizard" },
   { title: "Glossary", href: "/glossary" },
   { title: "Resources", href: "/resources" },
+  { title: "Blog", href: "/blog" },
   {
     title: "Add a Distro",
     href: "https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml",

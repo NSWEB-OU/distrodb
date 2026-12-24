@@ -38,6 +38,12 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
+  --color-family-debian: var(--family-debian);
+  --color-family-ubuntu: var(--family-ubuntu);
+  --color-family-arch: var(--family-arch);
+  --color-family-fedora: var(--family-fedora);
+  --color-family-independent: var(--family-independent);
+  --color-family-other: var(--family-other);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -72,6 +78,13 @@
   --chart-4: oklch(0.55 0.16 55);
   --chart-5: oklch(0.42 0.13 50);
   --radius: 0rem;
+  /* Distro families, see lib/families.ts. Same lightness, so none of them dominates. */
+  --family-debian: oklch(0.72 0.2 8);
+  --family-ubuntu: oklch(0.74 0.19 45);
+  --family-arch: oklch(0.77 0.15 225);
+  --family-fedora: oklch(0.7 0.18 280);
+  --family-independent: oklch(0.8 0.19 150);
+  --family-other: oklch(0.72 0.02 90);
   --sidebar: oklch(0.18 0.007 65);
   --sidebar-foreground: oklch(0.93 0.02 90);
   --sidebar-primary: oklch(0.78 0.17 70);

@@ -16,6 +16,9 @@
 # /api/revalidate here immediately instead of waiting out the 1h ISR window.
 # Leave unset to disable.
 #
+# PREVIEW_SECRET (optional): must match the cms resource's, enables previews of
+# blog drafts.
+#
 # For manual single-VPS docker compose deployments (no Coolify), use
 # docker-compose.prod.yml instead - it runs both halves on one shared network.
 
@@ -33,3 +36,4 @@ services:
       NEXT_PUBLIC_MEDIA_HOSTNAME: ${NEXT_PUBLIC_MEDIA_HOSTNAME:?Set NEXT_PUBLIC_MEDIA_HOSTNAME}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       REVALIDATE_SECRET: ${REVALIDATE_SECRET:-}
+      PREVIEW_SECRET: ${PREVIEW_SECRET:-}

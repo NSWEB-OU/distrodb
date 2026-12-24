@@ -9,11 +9,10 @@ type VerificationBadgeProps = {
   /** ISO timestamp of the last edit to this entry. */
   updatedAt: string;
   /**
-   * "default" renders a full text badge (detail page). "floating" renders a
-   * compact icon-only chip meant to sit over a card's image, since the full
-   * label pushes the card title onto extra lines at narrower breakpoints.
+   * "default" renders a full text badge (detail page). "inline" renders only the
+   * icon, to sit next to a distro name in the catalog.
    */
-  variant?: "default" | "floating";
+  variant?: "default" | "inline";
 };
 
 function formatDate(iso: string): string {
@@ -43,14 +42,13 @@ export function VerificationBadge({
       <Tooltip>
         <TooltipTrigger
           render={
-            variant === "floating" ? (
+            variant === "inline" ? (
               <span
+                role="img"
                 aria-label={label}
                 className={cn(
-                  "inline-flex size-6 shrink-0 cursor-default items-center justify-center rounded-full border backdrop-blur-sm",
-                  verified
-                    ? "border-emerald-400/30 bg-black/50 text-emerald-400"
-                    : "border-amber-400/30 bg-black/50 text-amber-400"
+                  "inline-flex shrink-0 cursor-default",
+                  verified ? "text-emerald-400" : "text-amber-400"
                 )}
               />
             ) : (
@@ -66,7 +64,7 @@ export function VerificationBadge({
             )
           }
         >
-          <HugeiconsIcon icon={icon} size={variant === "floating" ? "0.875rem" : "0.75rem"} />
+          <HugeiconsIcon icon={icon} size={variant === "inline" ? "0.875rem" : "0.75rem"} />
           {variant === "default" && label}
         </TooltipTrigger>
         <TooltipContent className="max-w-60">{description}</TooltipContent>

@@ -42,7 +42,7 @@ packages/
 - **Build-time CMS dependency:** `apps/web` statically generates several pages (`/glossary`, `/distros/[slug]`, `/vs/[slugs]`, etc.) from the CMS REST API at build time, so `CMS_URL` must point at an already-running, reachable CMS when building the web image (passed as a Docker build `ARG`/`ENV`). `getAllSlugs`/`getAllVsSlugs` (used only by `generateStaticParams`) degrade gracefully to on-demand rendering if the CMS is unreachable at build time, but fully static pages like `/glossary` and `/roadmap` cannot - build them only after the CMS is up.
 - **Production stack:** `docker-compose.prod.yml` (repo root) runs Postgres + CMS + web on one Docker network for a self-hosted VPS - see its header comment for the required two-phase `up` order (CMS first, then web) and required env vars (`.env.example` at repo root). This works for manual `docker compose` deployments, but Coolify (and similar platforms) build every service in a compose file in one shot, so a single combined stack can't guarantee CMS is up before web builds. For Coolify, deploy `docker-compose.cms.yml` and `docker-compose.web.yml` as two separate resources instead (see their header comments) - deploy cms first, give it a domain/FQDN, then deploy web with `CMS_URL` pointing at that domain.
 - **S3 is mandatory in production:** `apps/cms/src/payload.config.ts` throws at runtime (not at `next build`, detected via `NEXT_PHASE`) if `NODE_ENV=production` and `S3_BUCKET` isn't set - local-disk media storage is dev-only.
-- **On-demand cache revalidation:** `apps/web/lib/{distros,roadmap,changelog}.ts` fetches are tagged (`tags: ["distros" | "roadmap" | "changelog"]`) on top of the 1h `revalidate` window. `apps/web/app/api/revalidate/route.ts` accepts `POST /api/revalidate?secret=...&tag=...` and calls `revalidateTag(tag)`. `apps/cms/src/hooks/revalidate.ts` (wired into each collection's `afterChange`/`afterDelete`) calls that route right after a save/delete via `WEB_URL`/`REVALIDATE_SECRET`, so CMS edits show up immediately instead of waiting out the hour. Both env vars are optional - unset either to fall back to the 1h window only.
+- **On-demand cache revalidation:** `apps/web/lib/{distros,roadmap,changelog,blog}.ts` fetches are tagged (`tags: ["distros" | "roadmap" | "changelog" | "posts"]`) on top of the 1h `revalidate` window. `apps/web/app/api/revalidate/route.ts` accepts `POST /api/revalidate?secret=...&tag=...` and calls `revalidateTag(tag)`. `apps/cms/src/hooks/revalidate.ts` (wired into each collection's `afterChange`/`afterDelete`) calls that route right after a save/delete via `WEB_URL`/`REVALIDATE_SECRET`, so CMS edits show up immediately instead of waiting out the hour. Both env vars are optional - unset either to fall back to the 1h window only.
 
 ## Data Strategy
 
@@ -50,6 +50,7 @@ packages/
 - **Roadmap:** the `roadmap` collection (`apps/cms/src/collections/Roadmap.ts`), mirroring `RoadmapItemDetail` from `@distrodb/types` (title, description, status, icon key, optional quarter, `order` for manual display ordering). `apps/web/lib/roadmap.ts` fetches it via `GET /api/roadmap?sort=order` (`revalidate: 3600`); `/roadmap` maps each item's `icon` key to a Hugeicon component via a lookup table. Seeded once via `pnpm --filter @distrodb/cms seed:roadmap` (`apps/cms/src/seed-roadmap.ts`).
 - **Changelog:** the `changelog` collection (`apps/cms/src/collections/Changelog.ts`), mirroring `ChangelogEntryDetail` from `@distrodb/types` (slug, version, date, title, tags, and `content` as a Payload `code` field with `language: "markdown"` for convenient Markdown editing in the admin UI). `apps/web/lib/changelog.ts` fetches it via `GET /api/changelog?sort=-date` (`revalidate: 3600`); `/changelog` renders `content` with `next-mdx-remote` (`apps/web/mdx-components.tsx`) exactly as before. `apps/web/content/changelog/*.mdx` is now only the historical seed source, migrated once via `pnpm --filter @distrodb/cms seed:changelog` (`apps/cms/src/seed-changelog.ts`); it is not read by the app at runtime anymore.
 - `apps/web/lib/data/distros.json` is now only the historical seed source, consumed once by `apps/cms/src/seed.ts` (`pnpm --filter @distrodb/cms seed`) to populate Postgres. It is not read by the app at runtime anymore.
+- **Blog:** the `posts` collection (`apps/cms/src/collections/Posts.ts`), mapped to `PostSummary`/`PostDetail` from `@distrodb/types` by `apps/web/lib/blog.ts` - see [Blog](#blog).
 - **Version checks:** the `version-checks` collection (admin-only) queues differences between distro versions and upstream sources for review - see [Version Checks](#version-checks).
 - **Data access:** `apps/web/lib/distros.ts` fetches from the CMS REST API (`GET /api/distros`) with `next: { revalidate: 3600 }`; all helpers (`getAllDistros`, `getDistroBySlug`, `getAllSlugs`, `getAllVsSlugs`) are now `async`.
 - **Client-side usage:** the Distro Wizard (`app/wizard/wizard-client.tsx`) scores results entirely client-side for instant feedback, so `app/wizard/page.tsx` (server component) fetches the distro list once and passes it down as a prop; `getWizardResults(answers, distros, topN)` takes distros as a parameter instead of fetching itself.
@@ -67,11 +68,20 @@ Keeps `latestVersion`/`releaseDate` fresh without editing the site automatically
 - **Schedule:** run it daily inside the CMS container. In Coolify: a Scheduled Task on the CMS resource, container `cms`, command `pnpm run check:versions`, frequency `0 6 * * *`. The exit code is non-zero only when every check failed.
 - **Adding a provider:** extend `VersionProvider`, `fetchLatestVersion` and the `provider` options in `Distros.ts`, then create a migration.
 
+## Blog
+
+- **Writing:** posts are created in the CMS under Posts. Drafts autosave while typing; the site only changes on "Publish changes". The slug follows the title until the first publish.
+- **Scheduling:** a published post with a future `publishedAt` is hidden by the collection's `read` access. It appears once the date has come and the 1h `revalidate` window has passed - there is no job queue.
+- **Preview:** the Preview button opens `apps/web/app/api/preview`, which turns on Next's draft mode for that browser; `/blog/[slug]` then fetches the latest draft with an `x-preview-secret` header. Needs the same `PREVIEW_SECRET` in both apps, otherwise the button is hidden. It links to `WEB_PUBLIC_URL`, or `WEB_URL` if that is unset.
+- **Editor:** `apps/cms/src/editor/post-editor.ts` lists the enabled Lexical features and the blocks (code, callout, distro list). `apps/web/components/rich-text.tsx` renders the Lexical JSON without a Payload dependency, so it has to support everything enabled there (types: `RichTextNode`).
+- **Links to distros:** `relatedDistros` lists distros under the post, and their pages show the latest 3 posts about them.
+- **SEO:** the `seo` group overrides the title and description, and `noindex` also drops the post from the sitemap. Posts have `BlogPosting` and breadcrumb structured data. The cover is the social preview image.
+
 ## Asset Structure
 
 Distro logos and screenshots are Payload uploads (`media` collection, `apps/cms/src/collections/Media.ts`), backed by S3-compatible object storage:
 
-- **Storage:** `@payloadcms/storage-s3`, wired in `apps/cms/src/payload.config.ts`. Only enabled when `S3_BUCKET` is set (`apps/cms/.env`: `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT` for non-AWS providers). Without a bucket configured, uploads fall back to local disk (dev-only). `disablePayloadAccessControl: true` is set so media URLs point straight at the bucket instead of proxying through the CMS server - this requires the bucket to allow public `s3:GetObject` (bucket policy below); the CMS's own `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` are only used server-side for uploads (Put/Delete), never exposed to visitors.
+- **Storage:** `@payloadcms/storage-s3`, wired in `apps/cms/src/payload.config.ts`. Always registered, so that `admin/importMap.js` is the same with and without a bucket, but only enabled when `S3_BUCKET` is set (`apps/cms/.env`: `S3_BUCKET`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, optional `S3_ENDPOINT` for non-AWS providers). Without a bucket configured, uploads fall back to local disk (dev-only). `disablePayloadAccessControl: true` is set so media URLs point straight at the bucket instead of proxying through the CMS server - this requires the bucket to allow public `s3:GetObject` (bucket policy below); the CMS's own `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY` are only used server-side for uploads (Put/Delete), never exposed to visitors.
 - **Bucket setup (AWS S3):**
   1. Create the bucket in the region set as `S3_REGION`. Keep "Block all public access" ON except for "Block public access to buckets and objects granted through new public bucket **policies**" and "...through **any** public bucket policies" (uncheck those two so the policy below can apply); leave the public-ACL options blocked since no ACLs are used.
   2. Add a bucket policy scoped to read-only: `{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"arn:aws:s3:::<bucket>/*"}]}`.
@@ -84,45 +94,77 @@ Distro logos and screenshots are Payload uploads (`media` collection, `apps/cms/
 
 ## Current Progress (MVP Phase)
 
-- **Completed:** UI prototype with shadcn/ui and Tailwind. Basic landing page with search bar and distro grid. Distro detail pages (`/distros/[slug]`). VS comparison pages (`/vs/[slug-a]-vs-[slug-b]`). Sitemap (`/sitemap.xml`) and robots (`/robots.txt`) for SEO. **Distro Wizard** (`/wizard`) - 6-question interactive quiz with a client-side scoring algorithm over distros fetched server-side from the CMS. **DistroSea integration** - in-browser test drives for supported distros. **Popularity** (`/popularity`) - measured distro rankings from external sources (gamers rating via Steam Hardware Survey). **Payload CMS** (`apps/cms`) - Postgres-backed `distros` collection is now the source of truth for distro data.
+- **Completed:** UI prototype with shadcn/ui and Tailwind. Home page catalog with search, filters and in-row comparison. Distro detail pages (`/distros/[slug]`). VS comparison pages (`/vs/[slug-a]-vs-[slug-b]`). Sitemap (`/sitemap.xml`) and robots (`/robots.txt`) for SEO. **Distro Wizard** (`/wizard`) - 6-question interactive quiz with a client-side scoring algorithm over distros fetched server-side from the CMS. **DistroSea integration** - in-browser test drives for supported distros. **Popularity** (`/popularity`) - measured distro rankings from external sources (gamers rating via Steam Hardware Survey). **Payload CMS** (`apps/cms`) - Postgres-backed `distros` collection is now the source of truth for distro data.
 
 ## Routes
 
-| Route             | File                                   | Description                                                                                  |
-| ----------------- | -------------------------------------- | -------------------------------------------------------------------------------------------- |
-| `/`               | `apps/web/app/page.tsx`                | Landing page: gradient hero (live distro count, quick-filter chips) + search + distro grid   |
-| `/distros/[slug]` | `apps/web/app/distros/[slug]/page.tsx` | Full distro detail page                                                                      |
-| `/vs/[slugs]`     | `apps/web/app/vs/[slugs]/page.tsx`     | Side-by-side comparison, e.g. `/vs/ubuntu-vs-fedora`                                         |
-| `/wizard`         | `apps/web/app/wizard/page.tsx`         | Interactive 6-step distro recommendation quiz                                                |
-| `/glossary`       | `apps/web/app/glossary/page.tsx`       | Tag definitions with anchor links (`/glossary#atomic`)                                       |
-| `/popularity`     | `apps/web/app/popularity/page.tsx`     | Measured distro popularity ratings (gamers: Steam Hardware Survey)                           |
-| `/resources`      | `apps/web/app/resources/page.tsx`      | Curated external links by category (communities, docs, learning, news, tools)                |
-| `/roadmap`        | `apps/web/app/roadmap/page.tsx`        | Project roadmap timeline, backed by the CMS `roadmap` collection                             |
-| `/changelog`      | `apps/web/app/changelog/page.tsx`      | Release changelog, backed by the CMS `changelog` collection                                  |
-| `/sitemap.xml`    | `apps/web/app/sitemap.ts`              | Sitemap (Next.js `MetadataRoute.Sitemap` convention; all static routes + distros + VS pairs) |
-| `/robots.txt`     | `apps/web/app/robots.ts`               | Robots directives pointing to sitemap                                                        |
+| Route             | File                                   | Description                                                                                    |
+| ----------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `/`               | `apps/web/app/page.tsx`                | Distro catalog: search, filters with counts, sortable table or cards, see Home Page Catalog    |
+| `/distros/[slug]` | `apps/web/app/distros/[slug]/page.tsx` | Full distro detail page, see Distro Page                                                       |
+| `/vs/[slugs]`     | `apps/web/app/vs/[slugs]/page.tsx`     | Side-by-side comparison, e.g. `/vs/ubuntu-vs-fedora`                                           |
+| `/wizard`         | `apps/web/app/wizard/page.tsx`         | Interactive 6-step distro recommendation quiz                                                  |
+| `/glossary`       | `apps/web/app/glossary/page.tsx`       | Tag definitions with anchor links (`/glossary#atomic`)                                         |
+| `/popularity`     | `apps/web/app/popularity/page.tsx`     | Measured distro popularity ratings (gamers: Steam Hardware Survey)                             |
+| `/resources`      | `apps/web/app/resources/page.tsx`      | Curated external links by category (communities, docs, learning, news, tools)                  |
+| `/roadmap`        | `apps/web/app/roadmap/page.tsx`        | Project roadmap timeline, backed by the CMS `roadmap` collection                               |
+| `/changelog`      | `apps/web/app/changelog/page.tsx`      | Release changelog, backed by the CMS `changelog` collection                                    |
+| `/blog`           | `apps/web/app/blog/page.tsx`           | Blog posts, backed by the CMS `posts` collection                                               |
+| `/blog/[slug]`    | `apps/web/app/blog/[slug]/page.tsx`    | Blog post, see Blog                                                                            |
+| `/blog/rss.xml`   | `apps/web/app/blog/rss.xml/route.ts`   | RSS feed                                                                                       |
+| `/sitemap.xml`    | `apps/web/app/sitemap.ts`              | Sitemap (Next.js `MetadataRoute.Sitemap` convention; all static routes + distros + blog posts) |
+| `/robots.txt`     | `apps/web/app/robots.ts`               | Robots directives pointing to sitemap                                                          |
+
+## Home Page Catalog
+
+- **State lives in the URL:** `q`, `tag` (repeatable), `sort` (`released`, `name`), `view` (`cards`) and `show=all`. `app/page.tsx` parses it into a `CatalogState`; build links with `catalogHref(state, patch)` from `lib/catalog.ts` so the other parameters are kept.
+- **Filtering runs on the server** (`lib/filters.ts`): filters in one group are combined with OR, separate groups with AND. Counts next to each filter take the other groups and the query into account. Unknown `tag` values are ignored.
+- **Views:** `components/distro-table.tsx` (default; below `md` the columns collapse into one line under the name) and `components/distro-card.tsx`. Only the first `CATALOG_PAGE_SIZE` distros are listed until "Show all".
+- **Display values:** the `format*` helpers in `lib/catalog.ts` shorten free-form CMS values, e.g. `rpm (zypper)` to `zypper` and `Debian (Stable), Ubuntu (LTS)` to `Debian, Ubuntu`. The full value stays in the cell's `title`.
+- **Distro of the day:** `components/distro-fetch.tsx`, a neofetch-style card in the header (`lg` and up). `getDistroOfTheDay` rotates daily through the first 12 distros in the CMS order.
+- **Visual style:** a solid amber (`primary`) header over a dark catalog, flat surfaces, square corners. No gradients, glows or pills. Distro families (Debian, Ubuntu, Arch, Fedora, independent, and a neutral gray for the rest) have their own colors: `--family-*` in `globals.css`, applied through `FAMILY_STYLES` in `lib/families.ts`.
+
+## Distro Page
+
+- **Header:** the home page's band, but in the distro's family color (`FAMILY_STYLES[family].tile`), with the logo (`DistroLogo` with `inverted`), the short description, the main actions and the specs card (`components/distro-specs.tsx`). Values found in the glossary link to it through `components/glossary-badge.tsx`.
+- **Images:** `img` is the logo and only shows in the header. Logos are always square (`DistroLogo`): `imgFit: "cover"` crops the sides, `"contain"` fits a wide logo whole. `screenshots` go to `components/distro-gallery.tsx`; without any, the section is left out.
+- **About:** most long descriptions start with the short one, so `withoutLead` in `lib/catalog.ts` drops the repeated part. The section is left out when nothing else remains.
+- **More of the family:** up to 6 distros picked by `getRelatives` in `lib/families.ts`, listed in the catalog's `DistroTable`. "See all" opens the home page with that Base filter.
+
+## Inner Pages
+
+- **Header:** `components/page-header.tsx`, the home page's amber band with a title, a short description, optional actions (`BAND_BUTTON_SOLID` for the main one, `BAND_BUTTON` for the rest) and an optional card on the right. The distro and VS pages use family colors instead.
+- **Layouts** (`components/page-body.tsx`): `PageColumns` has a 27rem side column (popularity, wizard, about, support, contact). `PageWithIndex` has a sticky table of contents where the home page has its filters (glossary, resources, privacy, terms).
+- **Building blocks:** `Section` for a titled block, `RowList` for rows with an icon, `BulletList`, `LinkList` for external links in a side column, `BreakdownCard` for a stacked bar with a legend in the header.
+- **Legal pages:** the text is a `SECTIONS` array in `app/privacy/page.tsx` and `app/terms/page.tsx`, rendered by `components/legal-page.tsx`. The table of contents comes from the same array.
+- **Glossary:** each term's `id` is its glossary key, which `GlossaryBadge` links to. Category ids start with `category-`.
+- **Wizard:** once every question has an answer, the button on any question leads straight to the results, so changing one answer takes one step.
 
 ## VS Page Conventions
 
 - URL pattern: `/vs/{slugA}-vs-{slugB}` - slugs must match distro slugs in the CMS `distros` collection.
 - Static generation via `generateStaticParams` using `getAllVsSlugs()` from `lib/distros.ts`.
-- Green highlight (`bg-emerald-500/10 text-emerald-400`) on the winning cell; no highlight on ties or non-comparable fields.
+- **Header:** two halves, each in its distro's family color, stacked below `md`.
+- **Screenshots:** the first one of each distro side by side (`DistroGallery` with `coverOnly`), the rest in the lightbox. Only shown when both distros have screenshots.
+- **Specs:** `ROWS` in the page. Green highlight (`bg-emerald-500/10 text-emerald-400`) on the winning cell, only for rows with a `score`; no highlight on ties or non-comparable fields. Rows where both values are the same are dimmed.
 - Comparison is purely cosmetic/informational - no scoring algorithm.
 
 ## DistroSea Integration
 
 - Supported distros expose an optional `distroSea` slug on the CMS `distros` collection (the `DistroDetail` type). It maps to a DistroSea entry: `https://distrosea.com/select/<distroSea>/`.
-- When present, the distro page (`/distros/[slug]`) renders a "Try in browser" CTA (next to Download) and a sidebar link, letting users run the distro online via DistroSea.
+- When present, the distro page (`/distros/[slug]`) renders a "Try in browser" CTA (next to Download), letting users run the distro online via DistroSea.
 - DistroSea slugs differ from our slugs (e.g. `linux-mint` → `linuxmint`, `almalinux-os` → `alma`, `centos` → `centosstream`). Add the field only for distros DistroSea actually hosts; omit otherwise.
-- Distro page CTA hierarchy: primary actions are **Download** + **Try in browser**; **Compare** and **Suggest a change** are demoted to subtle ghost/utility buttons.
+- Distro page CTA hierarchy: **Download** is the solid button; **Try in browser** and **Compare** are outlined next to it. **Suggest a change** is a ghost button under Links.
 
 ## Popularity Ratings
 
 - Goal: honest, measured "popularity" per audience instead of Distrowatch-style page hits. Each rating is a signal for one audience, never overall market share.
 - **Gamers rating** (`lib/steam-survey.ts`): server-side `fetch` of the Steam Hardware Survey Linux page, cached daily via `next: { revalidate: 86400 }`. Parses the survey HTML, maps raw OS labels to DistroDB slugs via an ordered substring matcher, aggregates versions of the same distro (share and month-over-month change summed), drops non-distro rows (runtimes, `Freedesktop SDK`, `Other`), and sorts by descending share. Each distro exposes a `change` field (net trend in percentage points) rendered as an up/down badge.
-- Labels with no distro page (e.g. `SteamOS`) map to `slug: null` and render as non-linked rows. Shares are % of Steam's Linux users only.
-- Rendered by the async server component `components/gamers-rating.tsx` on `/popularity`. Returns `null` (widget hidden) if the fetch/parse fails, so the page degrades gracefully.
-- A compact top-5 variant (`components/gamers-rating-mini.tsx`) sits on the home page below `HomeWidgets` (matching the changelog card style, `max-w-2xl`) and links to `/popularity`.
+- Labels with no distro page (e.g. `SteamOS`) map to `slug: null` and render as non-linked rows. Give them a `base` in `NAME_MATCHERS`, so they get the right family color.
+- A distro that wasn't in the previous survey has its whole share as the change. It is marked "New" (`isNew`) instead of showing that as growth.
+- Shares are % of Steam's Linux users only.
+- `/popularity` shows it as a table (`components/gamers-rating.tsx`), with shares summed by distro family in the header (`components/gamers-families.tsx`). If the fetch/parse fails, `getGamersRating` returns `null` and the page links to the survey instead.
+- A compact top-5 variant (`components/gamers-rating-mini.tsx`) sits on the home page below the catalog, next to `components/popular-comparisons.tsx`, and links to `/popularity`.
 - Planned second rating: enterprise/business (server-side signal from Docker Hub pull counts + web-server share).
 
 ## Conventions

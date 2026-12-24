@@ -17,9 +17,10 @@ const MIN_SCALE = 1;
 const MAX_SCALE = 5;
 
 type DistroGalleryProps = {
-  img: string | undefined;
   screenshots: string[];
   name: string;
+  /** Show only the first screenshot. The others are in the lightbox. */
+  coverOnly?: boolean;
 };
 
 type ControlButtonProps = {
@@ -36,15 +37,14 @@ function ControlButton({ onClick, label, icon, disabled }: ControlButtonProps) {
       onClick={onClick}
       disabled={disabled}
       aria-label={label}
-      className="rounded-full bg-white/10 p-2 text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/10 disabled:hover:text-white/70"
+      className="bg-white/10 p-2 text-white/70 transition-colors hover:bg-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-white/10 disabled:hover:text-white/70"
     >
       <HugeiconsIcon icon={icon} size="1rem" />
     </button>
   );
 }
 
-export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
-  const allImages = [img, ...screenshots].filter(Boolean) as string[];
+export function DistroGallery({ screenshots, name, coverOnly }: DistroGalleryProps) {
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
@@ -76,7 +76,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
   });
 
   const isOpen = mounted;
-  const hasMultiple = allImages.length > 1;
+  const hasMultiple = screenshots.length > 1;
 
   const draw = useCallback((x: number, y: number, s: number, animate = false) => {
     const el = imgWrapRef.current;
@@ -142,12 +142,12 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
   const goTo = useCallback(
     (index: number) => {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
-      setLightboxIndex(((index % allImages.length) + allImages.length) % allImages.length);
+      setLightboxIndex(((index % screenshots.length) + screenshots.length) % screenshots.length);
       tf.current = { x: 0, y: 0, scale: 1 };
       setScale(1);
       requestAnimationFrame(() => draw(0, 0, 1, false));
     },
-    [allImages.length, draw]
+    [screenshots.length, draw]
   );
 
   const prev = useCallback(() => {
@@ -414,63 +414,35 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
 
   return (
     <>
-      {/* Hero */}
-      <button
-        onClick={() => openAt(0)}
-        className="ring-foreground/10 group focus-visible:ring-ring relative block aspect-video w-full cursor-zoom-in overflow-hidden ring-1 focus-visible:ring-2 focus-visible:outline-none"
-        aria-label={`Open ${name} gallery`}
-      >
-        <Image
-          src={img ?? "/placeholder.png"}
-          alt={`${name} screenshot`}
-          fill
-          className="object-cover transition-transform duration-300 group-hover:scale-[1.015]"
-          priority
-          sizes="(max-width: 1200px) 100vw, 1152px"
-          quality={90}
-        />
-        {hasMultiple && (
-          <span className="pointer-events-none absolute right-3 bottom-3 rounded-full bg-black/60 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-sm">
-            1 / {allImages.length}
-          </span>
-        )}
-      </button>
-
-      {/* Thumbnail strip */}
-      {hasMultiple && (
-        <div
-          className="scrollbar-none mt-2 flex gap-2 overflow-x-auto pb-1"
-          role="list"
-          aria-label="Screenshot thumbnails"
-        >
-          {allImages.map((src, i) => (
+      <ul className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {(coverOnly ? screenshots.slice(0, 1) : screenshots).map((src, i) => (
+          <li key={src} className="first:col-span-full">
             <button
-              key={src}
-              role="listitem"
+              type="button"
               onClick={() => openAt(i)}
-              aria-label={`View screenshot ${i + 1} of ${allImages.length}`}
-              className={cn(
-                "focus-visible:ring-ring relative h-16 w-24 shrink-0 overflow-hidden ring-1 transition-all focus-visible:ring-2 focus-visible:outline-none",
-                i === 0 ? "ring-foreground/40" : "ring-foreground/10 hover:ring-foreground/30"
-              )}
+              aria-label={`Open screenshot ${i + 1} of ${screenshots.length}`}
+              className="border-border hover:border-primary focus-visible:ring-ring relative block aspect-video w-full cursor-zoom-in overflow-hidden border transition-colors outline-none focus-visible:ring-2"
             >
               <Image
                 src={src}
                 alt={`${name} screenshot ${i + 1}`}
                 fill
                 className="object-cover"
-                sizes="96px"
+                priority={i === 0}
+                sizes={
+                  i === 0 ? "(max-width: 1024px) 100vw, 800px" : "(max-width: 640px) 33vw, 200px"
+                }
               />
             </button>
-          ))}
-        </div>
-      )}
+          </li>
+        ))}
+      </ul>
 
       {/* Lightbox */}
       {mounted && lightboxIndex !== null && (
         <div
           ref={overlayRef}
-          className="fixed inset-0 z-50 flex flex-col bg-black/92 backdrop-blur-sm select-none"
+          className="fixed inset-0 z-50 flex flex-col bg-black/95 select-none"
           style={{
             opacity: visible ? 1 : 0,
             transition: "opacity 0.22s ease",
@@ -482,7 +454,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
           {/* Top bar */}
           <div className="relative z-20 flex shrink-0 items-center justify-between gap-2 px-3 py-3 sm:px-4">
             <span className="text-sm font-medium text-white/60 tabular-nums">
-              {hasMultiple ? `${lightboxIndex + 1} / ${allImages.length}` : name}
+              {hasMultiple ? `${lightboxIndex + 1} / ${screenshots.length}` : name}
             </span>
             <div className="flex items-center gap-1.5">
               <ControlButton
@@ -530,7 +502,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
                 <div key={lightboxIndex} className="animate-in fade-in-0 zoom-in-95 duration-200">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={allImages[lightboxIndex]}
+                    src={screenshots[lightboxIndex]}
                     alt={`${name} screenshot ${lightboxIndex + 1}`}
                     draggable={false}
                     className="pointer-events-none block"
@@ -554,7 +526,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
                   e.stopPropagation();
                   prev();
                 }}
-                className="fixed top-1/2 left-3 z-20 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white/70 transition-colors hover:bg-white/20 hover:text-white sm:flex"
+                className="fixed top-1/2 left-3 z-20 hidden -translate-y-1/2 bg-white/10 p-3 text-white/70 transition-colors hover:bg-white/20 hover:text-white sm:flex"
                 aria-label="Previous image"
               >
                 <HugeiconsIcon icon={ArrowLeft02Icon} size="1.125rem" />
@@ -564,7 +536,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
                   e.stopPropagation();
                   next();
                 }}
-                className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 rounded-full bg-white/10 p-3 text-white/70 transition-colors hover:bg-white/20 hover:text-white sm:flex"
+                className="fixed top-1/2 right-3 z-20 hidden -translate-y-1/2 bg-white/10 p-3 text-white/70 transition-colors hover:bg-white/20 hover:text-white sm:flex"
                 aria-label="Next image"
               >
                 <HugeiconsIcon icon={ArrowRight02Icon} size="1.125rem" />
@@ -578,7 +550,7 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
               className="fixed bottom-5 left-1/2 z-20 flex -translate-x-1/2 gap-1.5"
               onClick={(e) => e.stopPropagation()}
             >
-              {allImages.map((_, i) => (
+              {screenshots.map((_, i) => (
                 <button
                   key={i}
                   onClick={(e) => {
@@ -587,8 +559,8 @@ export function DistroGallery({ img, screenshots, name }: DistroGalleryProps) {
                   }}
                   aria-label={`Go to image ${i + 1}`}
                   className={cn(
-                    "h-1.5 w-1.5 rounded-full transition-all",
-                    i === lightboxIndex ? "scale-125 bg-white" : "bg-white/40 hover:bg-white/70"
+                    "size-2 transition-colors",
+                    i === lightboxIndex ? "bg-white" : "bg-white/40 hover:bg-white/70"
                   )}
                 />
               ))}
