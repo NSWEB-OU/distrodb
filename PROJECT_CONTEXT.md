@@ -98,22 +98,22 @@ Distro logos and screenshots are Payload uploads (`media` collection, `apps/cms/
 
 ## Routes
 
-| Route             | File                                   | Description                                                                                    |
-| ----------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| `/`               | `apps/web/app/page.tsx`                | Distro catalog: search, filters with counts, sortable table or cards, see Home Page Catalog    |
-| `/distros/[slug]` | `apps/web/app/distros/[slug]/page.tsx` | Full distro detail page, see Distro Page                                                       |
-| `/vs/[slugs]`     | `apps/web/app/vs/[slugs]/page.tsx`     | Side-by-side comparison, e.g. `/vs/ubuntu-vs-fedora`                                           |
-| `/wizard`         | `apps/web/app/wizard/page.tsx`         | Interactive 6-step distro recommendation quiz                                                  |
-| `/glossary`       | `apps/web/app/glossary/page.tsx`       | Tag definitions with anchor links (`/glossary#atomic`)                                         |
-| `/popularity`     | `apps/web/app/popularity/page.tsx`     | Measured distro popularity ratings (gamers: Steam Hardware Survey)                             |
-| `/resources`      | `apps/web/app/resources/page.tsx`      | Curated external links by category (communities, docs, learning, news, tools)                  |
-| `/roadmap`        | `apps/web/app/roadmap/page.tsx`        | Project roadmap timeline, backed by the CMS `roadmap` collection                               |
-| `/changelog`      | `apps/web/app/changelog/page.tsx`      | Release changelog, backed by the CMS `changelog` collection                                    |
-| `/blog`           | `apps/web/app/blog/page.tsx`           | Blog posts, backed by the CMS `posts` collection                                               |
-| `/blog/[slug]`    | `apps/web/app/blog/[slug]/page.tsx`    | Blog post, see Blog                                                                            |
-| `/blog/rss.xml`   | `apps/web/app/blog/rss.xml/route.ts`   | RSS feed                                                                                       |
-| `/sitemap.xml`    | `apps/web/app/sitemap.ts`              | Sitemap (Next.js `MetadataRoute.Sitemap` convention; all static routes + distros + blog posts) |
-| `/robots.txt`     | `apps/web/app/robots.ts`               | Robots directives pointing to sitemap                                                          |
+| Route             | File                                   | Description                                                                                                                                         |
+| ----------------- | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`               | `apps/web/app/page.tsx`                | Distro catalog: search, filters with counts, sortable table or cards, see Home Page Catalog                                                         |
+| `/distros/[slug]` | `apps/web/app/distros/[slug]/page.tsx` | Full distro detail page, see Distro Page                                                                                                            |
+| `/vs/[slugs]`     | `apps/web/app/vs/[slugs]/page.tsx`     | Side-by-side comparison, e.g. `/vs/ubuntu-vs-fedora`; the reverse order redirects to it                                                             |
+| `/wizard`         | `apps/web/app/wizard/page.tsx`         | Interactive 6-step distro recommendation quiz                                                                                                       |
+| `/glossary`       | `apps/web/app/glossary/page.tsx`       | Tag definitions with anchor links (`/glossary#atomic`)                                                                                              |
+| `/popularity`     | `apps/web/app/popularity/page.tsx`     | Measured distro popularity ratings (gamers: Steam Hardware Survey)                                                                                  |
+| `/resources`      | `apps/web/app/resources/page.tsx`      | Curated external links by category (communities, docs, learning, news, tools)                                                                       |
+| `/roadmap`        | `apps/web/app/roadmap/page.tsx`        | Project roadmap timeline, backed by the CMS `roadmap` collection                                                                                    |
+| `/changelog`      | `apps/web/app/changelog/page.tsx`      | Release changelog, backed by the CMS `changelog` collection                                                                                         |
+| `/blog`           | `apps/web/app/blog/page.tsx`           | Blog posts, backed by the CMS `posts` collection                                                                                                    |
+| `/blog/[slug]`    | `apps/web/app/blog/[slug]/page.tsx`    | Blog post, see Blog                                                                                                                                 |
+| `/blog/rss.xml`   | `apps/web/app/blog/rss.xml/route.ts`   | RSS feed                                                                                                                                            |
+| `/sitemap.xml`    | `apps/web/app/sitemap.ts`              | Sitemap (Next.js `MetadataRoute.Sitemap` convention; static routes, distros, featured comparisons, blog posts); also served at `/sitemap-pages.xml` |
+| `/robots.txt`     | `apps/web/app/robots.ts`               | Robots directives pointing to both sitemap URLs                                                                                                     |
 
 ## Home Page Catalog
 

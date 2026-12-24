@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getPostsOrNone } from "@/lib/blog";
-import { getAllSlugs } from "@/lib/distros";
+import { FEATURED_COMPARISONS } from "@/lib/comparisons";
+import { getDistrosOrNone } from "@/lib/distros";
 
 const BASE_URL = "https://distrodb.xyz";
 
@@ -25,24 +26,27 @@ const STATIC_ROUTES: {
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const now = new Date();
-
   const staticEntries: MetadataRoute.Sitemap = STATIC_ROUTES.map(
     ({ path, changeFrequency, priority }) => ({
       url: `${BASE_URL}${path}`,
-      lastModified: now,
       changeFrequency,
       priority,
     })
   );
 
-  const slugs = await getAllSlugs();
+  const distros = await getDistrosOrNone();
 
-  const distroEntries: MetadataRoute.Sitemap = slugs.map((slug) => ({
-    url: `${BASE_URL}/distros/${slug}`,
-    lastModified: now,
+  const distroEntries: MetadataRoute.Sitemap = distros.map((distro) => ({
+    url: `${BASE_URL}/distros/${distro.slug}`,
+    lastModified: distro.updatedAt,
     changeFrequency: "weekly",
     priority: 0.8,
+  }));
+
+  const comparisonEntries: MetadataRoute.Sitemap = FEATURED_COMPARISONS.map(({ href }) => ({
+    url: `${BASE_URL}${href}`,
+    changeFrequency: "monthly",
+    priority: 0.6,
   }));
 
   const posts = await getPostsOrNone();
@@ -56,5 +60,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.7,
     }));
 
-  return [...staticEntries, ...distroEntries, ...postEntries];
+  return [...staticEntries, ...distroEntries, ...comparisonEntries, ...postEntries];
 }

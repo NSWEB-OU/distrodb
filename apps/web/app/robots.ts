@@ -6,6 +6,6 @@ export default function robots(): MetadataRoute.Robots {
       userAgent: "*",
       allow: "/",
     },
-    sitemap: "https://distrodb.xyz/sitemap.xml",
+    sitemap: ["https://distrodb.xyz/sitemap.xml", "https://distrodb.xyz/sitemap-pages.xml"],
   };
 }
