@@ -12,6 +12,7 @@ import { Media } from './collections/Media'
 import { Distros } from './collections/Distros'
 import { Roadmap } from './collections/Roadmap'
 import { Changelog } from './collections/Changelog'
+import { Posts } from './collections/Posts'
 import { VersionChecks } from './collections/VersionChecks'
 import { migrations } from './migrations'
 
@@ -31,28 +32,28 @@ if (
   throw new Error('S3_BUCKET is required in production (see PROJECT_CONTEXT.md Asset Structure).')
 }
 
-const s3Plugin = process.env.S3_BUCKET
-  ? [
-      s3Storage({
-        collections: {
-          // disablePayloadAccessControl must be set per-collection, not at the top level.
-          media: { disablePayloadAccessControl: true },
-        },
-        bucket: process.env.S3_BUCKET,
-        config: {
-          region: process.env.S3_REGION,
-          credentials: {
-            accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
-            secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
-          },
-          // generateURL builds public file URLs from this endpoint, so it must be set
-          // explicitly even for AWS (the SDK's default virtual-hosted endpoint isn't used here).
-          endpoint: process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION}.amazonaws.com`,
-          forcePathStyle: true,
-        },
-      }),
-    ]
-  : []
+// Registered even without a bucket (`enabled: false` changes nothing but the
+// import map): otherwise the dev server regenerates admin/importMap.js without
+// the plugin's component, and the production admin UI renders a blank page.
+const s3Plugin = s3Storage({
+  enabled: Boolean(process.env.S3_BUCKET),
+  collections: {
+    // disablePayloadAccessControl must be set per-collection, not at the top level.
+    media: { disablePayloadAccessControl: true },
+  },
+  bucket: process.env.S3_BUCKET || '',
+  config: {
+    region: process.env.S3_REGION,
+    credentials: {
+      accessKeyId: process.env.S3_ACCESS_KEY_ID || '',
+      secretAccessKey: process.env.S3_SECRET_ACCESS_KEY || '',
+    },
+    // generateURL builds public file URLs from this endpoint, so it must be set
+    // explicitly even for AWS (the SDK's default virtual-hosted endpoint isn't used here).
+    endpoint: process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION}.amazonaws.com`,
+    forcePathStyle: true,
+  },
+})
 
 export default buildConfig({
   admin: {
@@ -61,7 +62,7 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Media, Distros, Roadmap, Changelog, VersionChecks],
+  collections: [Users, Media, Distros, Roadmap, Changelog, Posts, VersionChecks],
   editor: lexicalEditor(),
   secret: process.env.PAYLOAD_SECRET || '',
   typescript: {
@@ -76,5 +77,5 @@ export default buildConfig({
     prodMigrations: migrations,
   }),
   sharp,
-  plugins: [...s3Plugin],
+  plugins: [s3Plugin],
 })
