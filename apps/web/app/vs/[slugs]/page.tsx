@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Download04Icon } from "@hugeicons/core-free-icons";
@@ -15,17 +15,11 @@ import { BAND_BUTTON, BAND_BUTTON_SOLID, BAND_FOCUS } from "@/components/page-he
 import { Count, Section } from "@/components/section";
 import { formatReleaseDay, formatReleaseModel, formatVersion } from "@/lib/catalog";
 import { DIFFICULTY_LABELS } from "@/lib/difficulty";
-import { getDistroBySlug, getAllVsSlugs } from "@/lib/distros";
+import { getAllVsSlugs, getComparison } from "@/lib/distros";
 import { FAMILY_STYLES, getDistroFamily } from "@/lib/families";
 import { cn, toAbsoluteUrl } from "@/lib/utils";
 
 const BASE_URL = "https://distrodb.xyz";
-
-function parseSlugs(slugs: string): [string, string] | null {
-  const match = slugs.match(/^(.+)-vs-(.+)$/);
-  if (!match) return null;
-  return [match[1], match[2]];
-}
 
 export async function generateStaticParams() {
   return await getAllVsSlugs();
@@ -36,13 +30,9 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slugs: string }>;
 }): Promise<Metadata> {
-  const { slugs } = await params;
-  const parsed = parseSlugs(slugs);
-  if (!parsed) return {};
-
-  const [slugA, slugB] = parsed;
-  const [a, b] = await Promise.all([getDistroBySlug(slugA), getDistroBySlug(slugB)]);
-  if (!a || !b) return {};
+  const comparison = await getComparison((await params).slugs);
+  if (!comparison) return {};
+  const { slugs, a, b } = comparison;
 
   const title = `${a.name} vs ${b.name} - Linux Distro Comparison`;
   const description = `Side-by-side comparison of ${a.name} and ${b.name}. Compare package managers, init systems, release models, desktop environments, architecture support and more.`;
@@ -253,12 +243,10 @@ function DistroHalf({ distro, className }: { distro: DistroDetail; className?: s
 
 export default async function VsPage({ params }: { params: Promise<{ slugs: string }> }) {
   const { slugs } = await params;
-  const parsed = parseSlugs(slugs);
-  if (!parsed) notFound();
-
-  const [slugA, slugB] = parsed;
-  const [a, b] = await Promise.all([getDistroBySlug(slugA), getDistroBySlug(slugB)]);
-  if (!a || !b) notFound();
+  const comparison = await getComparison(slugs);
+  if (!comparison) notFound();
+  if (slugs !== comparison.slugs) permanentRedirect(`/vs/${comparison.slugs}`);
+  const { a, b } = comparison;
 
   const url = `${BASE_URL}/vs/${slugs}`;
   const title = `${a.name} vs ${b.name}`;

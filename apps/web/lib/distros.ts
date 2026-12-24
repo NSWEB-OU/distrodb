@@ -47,17 +47,37 @@ export async function getDistroBySlug(slug: string): Promise<DistroDetail | unde
   return distros.find((d) => d.slug === slug.toLowerCase());
 }
 
-export async function getAllSlugs(): Promise<string[]> {
+/**
+ * For generateStaticParams (distros/[slug], vs/[slugs]) and the sitemap: if the
+ * CMS isn't reachable at build time, skip pre-rendering and fall back to
+ * on-demand rendering at runtime instead of failing the whole build.
+ */
+export async function getDistrosOrNone(): Promise<DistroDetail[]> {
   try {
-    const distros = await fetchDistros();
-    return distros.map((d) => d.slug);
+    return await fetchDistros();
   } catch (error) {
-    // Only used by generateStaticParams (distros/[slug], vs/[slugs]); if the
-    // CMS isn't reachable at build time, skip pre-rendering and fall back to
-    // on-demand rendering at runtime instead of failing the whole build.
-    console.warn("getAllSlugs: CMS unreachable, skipping static pre-render -", error);
+    console.warn("getDistrosOrNone: CMS unreachable -", error);
     return [];
   }
+}
+
+export async function getAllSlugs(): Promise<string[]> {
+  return (await getDistrosOrNone()).map((d) => d.slug);
+}
+
+/**
+ * Resolves `a-vs-b` to its two distros. They come in the CMS order, the same as in
+ * getAllVsSlugs, so `b-vs-a` gives the same `slugs` and each pair has one URL.
+ */
+export async function getComparison(
+  slugs: string
+): Promise<{ slugs: string; a: DistroDetail; b: DistroDetail } | undefined> {
+  const match = slugs.toLowerCase().match(/^(.+)-vs-(.+)$/);
+  if (!match) return undefined;
+
+  const distros = await fetchDistros();
+  const [a, b] = distros.filter((d) => d.slug === match[1] || d.slug === match[2]);
+  return a && b ? { slugs: `${a.slug}-vs-${b.slug}`, a, b } : undefined;
 }
 
 export async function getAllVsSlugs(): Promise<{ slugs: string }[]> {
