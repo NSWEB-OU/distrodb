@@ -27,7 +27,7 @@ Wrong version number, dead link, outdated package manager, etc.? Two options, pi
 
 ## Adding a new distribution
 
-Open a **[new distro issue](https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml)**
+Check the [requirements](#requirements-for-new-distros) first, then open a **[new distro issue](https://github.com/NSWEB-OU/distrodb/issues/new?template=new-distro.yml)**
 and fill in the form. The fields map directly to the **Distros** collection in the CMS:
 
 | Field                         | Notes                                                                                    |
@@ -50,8 +50,48 @@ and fill in the form. The fields map directly to the **Distros** collection in t
 | `highlights`                  | Optional key features                                                                    |
 | `difficulty`                  | `beginner`, `intermediate`, or `advanced`                                                |
 
-A maintainer reviews the submission (accuracy, duplicate check, tag conventions) and creates the
-entry in the CMS once it's ready.
+A maintainer reviews the submission (requirements, accuracy, duplicate check, tag conventions) and
+creates the entry in the CMS once it's ready.
+
+### Requirements for new distros
+
+Being listed on DistroDB tells people a distro is reasonable to try, so we check a few things first.
+
+**Every distro needs:**
+
+- **A real difference from its base.** Its own packages, tooling, defaults or audience. A wallpaper and
+  theme on top of another distro isn't enough.
+- **An installable release.** A public download with SHA-256 checksums (or signatures) published on
+  the project's own site or repo.
+- **Public source** for everything the project adds: build scripts, configs, installer, custom apps.
+- **Security updates** that reach installed systems, including the kernel. Say in the issue how they
+  are delivered.
+- **Accurate claims.** Features, supported hardware and requirements must match what's in the release.
+
+**New and small projects also need** (roughly: under a year old, or one or two maintainers):
+
+- **At least 3 months of public history** since the first release, with more than one release.
+- **Signs of use by people other than the author**, such as bug reports, forum threads, reviews or
+  outside contributors.
+- **An image that can be traced to its source.** Ideally a public CI build. Otherwise, build steps that
+  work on a clean machine.
+- **Proof of a full install.** A video or screenshots of the released image: install, reboot, log in
+  with the password you set, open the desktop, run a system update. A VM is fine.
+
+**We don't list distros that:**
+
+- have known, unfixed security problems in their own code or defaults, such as passwordless admin
+  accounts left after install or a lock screen that can be bypassed
+- contain malware, hidden telemetry or undisclosed remote access
+- imitate another project's name or branding
+- are abandoned at the time of submission
+
+If you are the author, please say so in the issue. It doesn't count against you.
+
+**What happens next:** a maintainer reviews the submission and either adds it, puts it on hold with a
+list of what to fix, or closes it with a reason. We may look through the source, but this is not a
+security audit, and a listing is not a security guarantee. If a project is just too new, you're welcome
+to submit it again later. Distros that stop meeting these requirements can be marked or removed.
 
 ### Logo & screenshots
 
