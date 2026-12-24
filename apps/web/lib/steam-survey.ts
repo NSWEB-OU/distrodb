@@ -6,7 +6,7 @@ export const SURVEY_URL =
   "https://store.steampowered.com/hwsurvey/Steam-Hardware-Software-Survey-Welcome-to-Steam?platform=linux";
 
 export interface GamerDistroShare {
-  /** DistroDB slug, or null when no distro page exists (e.g. SteamOS). */
+  /** DistroDB slug, or null when no distro page exists. */
   slug: string | null;
   name: string;
   family: DistroFamily;
@@ -29,7 +29,7 @@ export interface GamersRating {
 // Ordered most-specific-first; the first substring match wins.
 // `base` is for distros without a page, the others have it in the CMS.
 const NAME_MATCHERS: { needle: string; slug: string | null; name: string; base?: string }[] = [
-  { needle: "steamos", slug: null, name: "SteamOS", base: "Arch" },
+  { needle: "steamos", slug: "steamos", name: "SteamOS" },
   { needle: "cachyos", slug: "cachyos", name: "CachyOS" },
   { needle: "bazzite", slug: "bazzite", name: "Bazzite" },
   { needle: "nobara", slug: "nobara-project", name: "Nobara" },
