@@ -242,7 +242,7 @@ export default async function DistroPage({ params }: { params: Promise<{ slug: s
 
               {about && (
                 <Section id="about" title={`About ${distro.name}`}>
-                  <p className="text-foreground/80 max-w-[75ch] text-sm leading-relaxed text-pretty">
+                  <p className="text-foreground/80 max-w-[75ch] text-sm leading-relaxed text-pretty whitespace-pre-line">
                     {about}
                   </p>
                 </Section>

@@ -145,6 +145,7 @@ export const Distros: CollectionConfig = {
           options: [
             { label: 'endoflife.date', value: 'endoflife' },
             { label: 'archlinux.org', value: 'archlinux' },
+            { label: 'cachyos.org', value: 'cachyos' },
             { label: 'GitHub Releases', value: 'github' },
           ],
         },

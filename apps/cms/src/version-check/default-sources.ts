@@ -17,9 +17,9 @@ const github = (product: string, pattern?: string): VersionSource => ({
 const FEDORA_BASE = String.raw`\(F(\d+)\.`
 
 /**
- * Initial version sources by distro slug. Applied once: by the
- * add_version_checks migration to existing distros and by the seed to new
- * ones. After that the `versionSource` field in the CMS is authoritative.
+ * Initial version sources by distro slug. Applied once: by a migration to
+ * existing distros (add_version_checks, or a later one for sources added since)
+ * and by the seed to new ones. After that the `versionSource` field in the CMS is authoritative.
  */
 export const DEFAULT_VERSION_SOURCES: Readonly<Record<string, VersionSource>> = {
   ubuntu: endoflife('ubuntu', 'lts'),
@@ -44,6 +44,7 @@ export const DEFAULT_VERSION_SOURCES: Readonly<Record<string, VersionSource>> = 
   mageia: endoflife('mageia'),
   'devuan-gnu-linux': endoflife('devuan'),
   'arch-linux': { provider: 'archlinux' },
+  cachyos: { provider: 'cachyos' },
   'talos-linux': github('siderolabs/talos'),
   zimaos: github('IceWhaleTech/ZimaOS'),
   omarchy: github('basecamp/omarchy'),

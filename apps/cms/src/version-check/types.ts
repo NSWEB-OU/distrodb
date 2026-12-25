@@ -1,9 +1,9 @@
-export type VersionProvider = 'endoflife' | 'archlinux' | 'github'
+export type VersionProvider = 'endoflife' | 'archlinux' | 'cachyos' | 'github'
 export type VersionTrack = 'latest' | 'lts'
 
 export type VersionSource = {
   provider: VersionProvider
-  /** endoflife.date product slug ("linuxmint") or GitHub "owner/repo". Unused for archlinux. */
+  /** endoflife.date product slug ("linuxmint") or GitHub "owner/repo". Unused for archlinux and cachyos. */
   product?: string | null
   /** endoflife.date only. */
   track?: VersionTrack | null

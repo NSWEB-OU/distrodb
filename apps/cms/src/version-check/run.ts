@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { isNewerRelease, type Release } from './compare'
-import { fetchJson, fetchLatestVersion, type FetchJson } from './providers'
+import { fetchBody, fetchLatestVersion, type FetchBody } from './providers'
 import { inTransaction, lockCheckRun, lockRows } from './transaction'
 import type { FoundVersion, VersionCheckStatus, VersionSource } from './types'
 
@@ -137,10 +137,10 @@ async function saveOutcome(
 async function checkDistro(
   payload: Payload,
   { id, versionSource }: DistroRow,
-  getJson: FetchJson,
+  getBody: FetchBody,
 ): Promise<VersionCheckStatus | null> {
   // Fetched before the transaction starts, so a slow source doesn't hold the lock.
-  const outcome: Outcome = await fetchLatestVersion(versionSource, getJson).catch(
+  const outcome: Outcome = await fetchLatestVersion(versionSource, getBody).catch(
     (error: unknown) => ({ error: error instanceof Error ? error.message : String(error) }),
   )
   return inTransaction(payload, (req) => saveOutcome(req, id, outcome))
@@ -153,7 +153,7 @@ async function checkDistro(
  */
 export async function runVersionChecks(
   payload: Payload,
-  { getJson = fetchJson, slugs }: { getJson?: FetchJson; slugs?: string[] } = {},
+  { getBody = fetchBody, slugs }: { getBody?: FetchBody; slugs?: string[] } = {},
 ): Promise<VersionCheckSummary> {
   const summary: VersionCheckSummary = {
     pending: 0,
@@ -165,8 +165,8 @@ export async function runVersionChecks(
 
   // Several distros can share a product (Ubuntu and its flavours).
   const responses = new Map<string, Promise<unknown>>()
-  const getJsonOnce: FetchJson = (url) => {
-    const response = responses.get(url) ?? getJson(url)
+  const getBodyOnce: FetchBody = (url) => {
+    const response = responses.get(url) ?? getBody(url)
     responses.set(url, response)
     return response
   }
@@ -183,7 +183,7 @@ export async function runVersionChecks(
   })
 
   for (const distro of docs as unknown as DistroRow[]) {
-    const status = await checkDistro(payload, distro, getJsonOnce)
+    const status = await checkDistro(payload, distro, getBodyOnce)
     if (status) summary[status]++
   }
   return summary
