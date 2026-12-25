@@ -36,6 +36,8 @@ export async function up({ db, payload, req }: MigrateUpArgs): Promise<void> {
   // Plain SQL rather than payload.update(), which would bump updated_at - the
   // "last changed" date shown on the site - without any visible change.
   for (const [slug, source] of Object.entries(DEFAULT_VERSION_SOURCES)) {
+    // Not in the enum created above: add_cachyos_version_source sets it.
+    if (source.provider === 'cachyos') continue
     await db.execute(sql`
       UPDATE "distros" SET
         "version_source_provider" = ${source.provider},

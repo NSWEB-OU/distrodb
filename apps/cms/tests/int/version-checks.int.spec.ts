@@ -4,7 +4,7 @@ import { getPayload, type Payload } from 'payload'
 import config from '@/payload.config'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { runVersionChecks } from '@/version-check/run'
-import type { FetchJson } from '@/version-check/providers'
+import type { FetchBody } from '@/version-check/providers'
 import { inTransaction } from '@/version-check/transaction'
 
 const SLUG = 'version-check-test-distro'
@@ -13,13 +13,13 @@ let payload: Payload
 let distroId: number
 
 const upstream =
-  (version: string, date: string): FetchJson =>
+  (version: string, date: string): FetchBody =>
   async () => ({
     result: { releases: [{ name: version, releaseDate: date, isLts: false, latest: null }] },
   })
 
 const cycles =
-  (...releases: [name: string, date: string, latest: string, latestDate: string][]): FetchJson =>
+  (...releases: [name: string, date: string, latest: string, latestDate: string][]): FetchBody =>
   async () => ({
     result: {
       releases: releases.map(([name, releaseDate, latest, date]) => ({
@@ -31,7 +31,7 @@ const cycles =
     },
   })
 
-const run = (getJson: FetchJson) => runVersionChecks(payload, { getJson, slugs: [SLUG] })
+const run = (getBody: FetchBody) => runVersionChecks(payload, { getBody, slugs: [SLUG] })
 
 const getCheck = async () => {
   const { docs } = await payload.find({

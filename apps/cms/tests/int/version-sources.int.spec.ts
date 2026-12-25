@@ -28,7 +28,7 @@ describe('compareVersions', () => {
 
 describe('fetchLatestVersion', () => {
   it('uses the latest point release and its date', async () => {
-    const getJson = endoflife([
+    const getBody = endoflife([
       {
         name: '13',
         releaseDate: '2025-08-09',
@@ -36,7 +36,7 @@ describe('fetchLatestVersion', () => {
       },
     ])
     expect(
-      await fetchLatestVersion({ provider: 'endoflife', product: 'debian' }, getJson, TODAY),
+      await fetchLatestVersion({ provider: 'endoflife', product: 'debian' }, getBody, TODAY),
     ).toEqual({
       version: '13.8',
       releaseDate: '2026-11-21',
@@ -46,53 +46,73 @@ describe('fetchLatestVersion', () => {
   })
 
   it('picks the newest cycle by date, not by number', async () => {
-    const getJson = endoflife([
+    const getBody = endoflife([
       { name: '42.3', releaseDate: '2017-07-26' },
       { name: '16.1', releaseDate: '2026-11-03' },
       { name: '15.6', releaseDate: '2024-06-12' },
     ])
     const found = await fetchLatestVersion(
       { provider: 'endoflife', product: 'opensuse' },
-      getJson,
+      getBody,
       TODAY,
     )
     expect(found.version).toBe('16.1')
   })
 
   it('skips unreleased versions and separate product lines', async () => {
-    const getJson = endoflife([
+    const getBody = endoflife([
       { name: '28', releaseDate: '2027-06-01' },
       { name: 'lmde7', releaseDate: '2026-12-20' },
       { name: '27', releaseDate: '2026-12-18' },
     ])
     const found = await fetchLatestVersion(
       { provider: 'endoflife', product: 'linuxmint' },
-      getJson,
+      getBody,
       TODAY,
     )
     expect(found.version).toBe('27')
   })
 
   it('follows only LTS releases on the lts track', async () => {
-    const getJson = endoflife([
+    const getBody = endoflife([
       { name: '26.10', releaseDate: '2026-10-15' },
       { name: '26.04', releaseDate: '2026-04-23', isLts: true },
     ])
     const found = await fetchLatestVersion(
       { provider: 'endoflife', product: 'ubuntu', track: 'lts' },
-      getJson,
+      getBody,
       TODAY,
     )
     expect(found.version).toBe('26.04')
   })
 
   it('reads the current Arch Linux ISO', async () => {
-    const getJson = async () => ({
+    const getBody = async () => ({
       latest_version: '2026.12.01',
       releases: [{ version: '2026.12.01', release_date: '2026-12-01' }],
     })
-    const found = await fetchLatestVersion({ provider: 'archlinux' }, getJson, TODAY)
+    const found = await fetchLatestVersion({ provider: 'archlinux' }, getBody, TODAY)
     expect(found).toMatchObject({ version: '2026.12.01', releaseDate: '2026-12-01' })
+  })
+
+  describe('CachyOS', () => {
+    const listing = (...folders: string[]) =>
+      folders.map((name) => `<a href="${name}/" title="${name}">${name}/</a>`).join('\n')
+
+    it('reads the newest ISO folder on the mirror', async () => {
+      const getBody = async () => listing('..', '261123', '261122', 'testing')
+      expect(await fetchLatestVersion({ provider: 'cachyos' }, getBody)).toEqual({
+        version: '261123',
+        releaseDate: '2026-11-23',
+        sourceUrl: 'https://mirror.cachyos.org/ISO/desktop/',
+      })
+    })
+
+    it('rejects when the mirror lists no ISOs', async () => {
+      await expect(
+        fetchLatestVersion({ provider: 'cachyos' }, async () => listing('..')),
+      ).rejects.toThrow('No ISO found')
+    })
   })
 
   describe('GitHub Releases', () => {
